@@ -37,10 +37,11 @@
 <body>
 <header>
   <h1>Wali Ahd — Materials · المواد والمستودع والنواقص</h1>
-  <div class="sub">Fill in the quantity columns. Shortage = what is still needed − what is in the warehouse. Edits are saved in this browser. <span id="stamp"></span></div>
+  <div class="sub">Edit the blue cells. Shortage = what is still needed − what is in the warehouse. Edits are saved in this browser. <span id="stamp"></span></div>
 </header>
 <div class="cards" id="cards"></div>
 <div class="bar">
+  <label>Buildings · عدد المباني <input id="nb" type="number" min="1" step="1" style="width:80px"></label>
   <input id="q" placeholder="Search · بحث">
   <select id="cat"></select>
   <label><input type="checkbox" id="onlyShort"> Shortages only · النواقص فقط</label>
@@ -52,36 +53,30 @@
 <table>
   <thead><tr>
     <th>Category</th><th>Item</th><th>Unit</th>
-    <th class="n">Total project qty</th><th class="n">Received</th><th class="n">Issued to site</th>
+    <th class="n">Qty per building</th><th class="n">Total project qty</th><th class="n">Received</th><th class="n">Issued to site</th>
     <th class="n">In warehouse</th><th class="n">Still needed</th><th class="n">Shortage</th><th>Status</th><th>Notes</th><th></th>
   </tr></thead>
   <tbody id="body"></tbody>
 </table>
 </div>
-<div class="note">Total project qty = full BOQ quantity. Received = delivered to the warehouse. Issued = taken to site. Quantities left empty are not counted as shortages.</div>
+<div class="note">Total project qty = quantity per building × number of buildings. Received = delivered to the warehouse. Issued = taken to site. Quantities left empty are not counted as shortages.</div>
 <script>
 // Base data. Replace quantities here (or send the BOQ to Claude) so every viewer sees the same numbers.
-const BASE = {"stamp":"","items":[
- ["Cables","Main cable 4C x 16 mm²","m"],["Cables","Main cable 4C x 35 mm²","m"],["Cables","Wire 2.5 mm²","m"],["Cables","Wire 1.5 mm²","m"],["Cables","TV / coax cable","m"],
- ["Conduits","PVC conduit 20 mm","m"],["Conduits","PVC conduit 25 mm","m"],["Conduits","Flexible conduit","m"],
- ["Boxes","Switch / socket boxes","pcs"],["Boxes","Junction boxes","pcs"],
- ["Panels","Distribution board (DB)","pcs"],["Panels","Circuit breakers","pcs"],
- ["Wiring devices","Switches","pcs"],["Wiring devices","Sockets","pcs"],
- ["Lighting","Internal light fittings","pcs"],["Earthing","Earth rods and copper tape","set"]
-].map(r=>({cat:r[0],item:r[1],unit:r[2],total:null,recv:null,iss:null,note:""}))};
-const KEY="wali_ahd_materials_v1";
-let rows;
+const BASE = {"buildings":126,"items":[{"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES (MAJLIS & SETTING AREA)3000K,30watt", "unit": "pcs", "per": 38, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES (MAJLIS & SETTING AREA)3000K,30watt", "unit": "pcs", "per": 16, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES (BATHROOMS)4000K,20watt", "unit": "pcs", "per": 20, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES (KITCHEN)4000K,30watt", "unit": "pcs", "per": 8, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "MIRROR LIGHT 4000K,10watt", "unit": "pcs", "per": 12, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES WALL MOUNTED GF EXT W/P,3000K,15watt", "unit": "pcs", "per": 18, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES WALL MOUNTED AT ROOF W/P,3000K,20watt", "unit": "pcs", "per": 6, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 1 GANG 1 WAY", "unit": "pcs", "per": 28, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 2 GANG 1 WAY", "unit": "pcs", "per": 6, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 3 GANG 1 WAY", "unit": "pcs", "per": 10, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 4 GANG 1 WAY", "unit": "pcs", "per": 2, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 1 GANG 2 WAY", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 2 GANG 2 WAY", "unit": "pcs", "per": 16, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH DOOR BELL W/P", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "DOOR BELL", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SOCKET WITH SWITCH 13 A SINGLE", "unit": "pcs", "per": 62, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SOCKET WITH SWITCH 13 A SINGLE W/P", "unit": "pcs", "per": 2, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SOCKET WITH SWITCH 13 A DUPLEX", "unit": "pcs", "per": 36, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "A/C SWITCH 2POLE INDOOR 45A", "unit": "pcs", "per": 26, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "W/H SWITCH 2POLE INDOOR 20A", "unit": "pcs", "per": 12, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "OUT LET 45A (COOKING RANGE)", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "OUT LET 20A( EXT FAN & W/H)", "unit": "pcs", "per": 28, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "BLANK PATE 7*7CM", "unit": "pcs", "per": 8, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "DISCONNECT SWITCH 2POLE 20A W/P", "unit": "pcs", "per": 26, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "TV OUT LET", "unit": "pcs", "per": 18, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "CEILING ROSE", "unit": "pcs", "per": 8, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "TV SPLITTER 6WAY", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Back boxes", "item": "STEEL BACK BOX 7*7CM,4.7CM", "unit": "pcs", "per": 366, "recv": null, "iss": null, "note": ""}, {"cat": "Back boxes", "item": "STEEL BACK BOX 7*14CM,4.7CM", "unit": "pcs", "per": 36, "recv": null, "iss": null, "note": ""}, {"cat": "Back boxes", "item": "STEEL BACK BOX 20*20CM,4.7CM", "unit": "pcs", "per": 26, "recv": null, "iss": null, "note": ""}, {"cat": "Earthing", "item": "EARTH CLAMP 3/4 INCH", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Earthing", "item": "EARTH ROD 20mm*3M", "unit": "pcs", "per": 2, "recv": null, "iss": null, "note": ""}, {"cat": "Earthing", "item": "EARTH PIT", "unit": "pcs", "per": 2, "recv": null, "iss": null, "note": ""}, {"cat": "Panel boards", "item": "ELECT DISTRIBUTION PANEL", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Panel boards", "item": "KWH METER", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": "Out of scope"}, {"cat": "Conduits & fittings", "item": "PVC PIPE 20mm heavy duty", "unit": "pcs", "per": 400, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC PIPE 25mm heavy duty", "unit": "pcs", "per": 600, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC PIPE 50mm heavy duty", "unit": "pcs", "per": 28, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC COUPLING 20mm", "unit": "pcs", "per": 450, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC COUPLING 25mm", "unit": "pcs", "per": 950, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC COUPLING 50mm", "unit": "pcs", "per": 20, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC MILIBUSH ONE SIDE 20mm", "unit": "pcs", "per": 400, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC MILIBUSH ONE SIDE 25mm", "unit": "pcs", "per": 500, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC MILIBUSH ONE SIDE 50mm", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC BEND 50mm 90 DEGREE", "unit": "pcs", "per": 8, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC MILIBUSH TWO SIDES 25mm", "unit": "pcs", "per": 100, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "2.5mm2 wire", "unit": "roll", "per": 34, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "4mm2 wire", "unit": "roll", "per": 52, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "6mm2 wire", "unit": "roll", "per": 3, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "4*25mm2 CABLE /CU/XLPE/PVC", "unit": "m", "per": 90, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "1*16mm2 CABLE PVC", "unit": "m", "per": 90, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "1*35mm2 bare copper conductor", "unit": "m", "per": 40, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "RG6 TV CABLE", "unit": "m", "per": 228, "recv": null, "iss": null, "note": "File total says 1; used GF+FF+ROOF per building. Please confirm."}]};
+const KEY="wali_ahd_materials_v2";
+let rows, NB=BASE.buildings;
+try{ const nb=+localStorage.getItem(KEY+"_nb"); if(nb>0) NB=nb; }catch(e){}
 try { rows = JSON.parse(localStorage.getItem(KEY)); } catch(e){ rows=null; }
 if(!Array.isArray(rows)) rows = JSON.parse(JSON.stringify(BASE.items));
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(rows)); }catch(e){} }
 const num = v => (v===null||v===""||v===undefined||isNaN(+v)) ? null : +v;
 const fmt = v => v===null ? "" : (Math.round(v*100)/100).toLocaleString("en-US");
 function calc(r){
-  const t=num(r.total), rc=num(r.recv)||0, is=num(r.iss)||0;
+  const p=num(r.per), t=p===null?null:p*NB, rc=num(r.recv)||0, is=num(r.iss)||0;
   const wh = rc-is;
-  if(t===null) return {wh, need:null, short:null, st:"NA"};
+  if(t===null) return {t, wh, need:null, short:null, st:"NA"};
   const need=Math.max(0,t-is), short=Math.max(0,need-wh);
-  return {wh, need, short, st: short>0?"SHORT":"OK"};
+  return {t, wh, need, short, st: short>0?"SHORT":"OK"};
 }
 const $=id=>document.getElementById(id);
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
@@ -100,7 +95,7 @@ function render(){
       <td><input class="t" data-i="${i}" data-k="cat" value="${esc(r.cat)}"></td>
       <td><input class="t" data-i="${i}" data-k="item" value="${esc(r.item)}"></td>
       <td><input class="t" style="min-width:60px;width:70px" data-i="${i}" data-k="unit" value="${esc(r.unit)}"></td>
-      ${inp("total")}${inp("recv")}${inp("iss")}
+      ${inp("per")}<td class="n" data-c="tot">${fmt(c.t)}</td>${inp("recv")}${inp("iss")}
       <td class="n" data-c="wh">${fmt(c.wh)}</td><td class="n" data-c="need">${fmt(c.need)}</td><td class="n" data-c="short"><b>${fmt(c.short)}</b></td>
       <td data-c="st"><span class="pill ${c.st}">${c.st==="NA"?"—":c.st}</span></td>
       <td><input class="t" data-i="${i}" data-k="note" value="${esc(r.note)}"></td>
@@ -111,7 +106,7 @@ function render(){
 }
 function cardsRender(){
   let tot=rows.length, nshort=0, filled=0;
-  rows.forEach(r=>{ if(num(r.total)!==null){filled++; if(calc(r).st==="SHORT") nshort++;} });
+  rows.forEach(r=>{ if(num(r.per)!==null){filled++; if(calc(r).st==="SHORT") nshort++;} });
   $("cards").innerHTML=
     `<div class="card"><b>${tot}</b><span>Items</span></div>`+
     `<div class="card"><b>${filled}</b><span>With a project quantity</span></div>`+
@@ -124,6 +119,7 @@ $("body").addEventListener("change",e=>{
   save();
   const tr=t.closest("tr"), c=calc(r);
   tr.className=c.st==="SHORT"?"short":"";
+  tr.querySelector('[data-c="tot"]').textContent=fmt(c.t);
   tr.querySelector('[data-c="wh"]').textContent=fmt(c.wh);
   tr.querySelector('[data-c="need"]').textContent=fmt(c.need);
   tr.querySelector('[data-c="short"]').innerHTML="<b>"+fmt(c.short)+"</b>";
@@ -135,16 +131,18 @@ $("body").addEventListener("click",e=>{
   if(confirm("Delete this item?")){ rows.splice(+d,1); save(); render(); }
 });
 ["q","cat","onlyShort"].forEach(id=>$(id).addEventListener("input",render));
-$("add").onclick=()=>{ rows.push({cat:$("cat").value||"General",item:"New item",unit:"pcs",total:null,recv:null,iss:null,note:""}); save(); render(); };
+$("add").onclick=()=>{ rows.push({cat:$("cat").value||"General",item:"New item",unit:"pcs",per:null,recv:null,iss:null,note:""}); save(); render(); };
 $("reset").onclick=()=>{ if(confirm("Discard your edits in this browser?")){ try{localStorage.removeItem(KEY);}catch(e){} rows=JSON.parse(JSON.stringify(BASE.items)); render(); } };
 $("csv").onclick=()=>{
-  const head=["Category","Item","Unit","Total","Received","Issued","In warehouse","Still needed","Shortage","Status","Notes"];
+  const head=["Category","Item","Unit","Qty per building","Total project","Received","Issued","In warehouse","Still needed","Shortage","Status","Notes"];
   const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
-  const lines=[head.map(q).join(",")].concat(rows.map(r=>{const c=calc(r);return [r.cat,r.item,r.unit,r.total,r.recv,r.iss,c.wh,c.need,c.short,c.st,r.note].map(q).join(",");}));
+  const lines=[head.map(q).join(",")].concat(rows.map(r=>{const c=calc(r);return [r.cat,r.item,r.unit,r.per,c.t,r.recv,r.iss,c.wh,c.need,c.short,c.st,r.note].map(q).join(",");}));
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv"}));
   a.download="materials.csv"; a.click();
 };
+$("nb").value=NB;
+$("nb").addEventListener("change",()=>{ const v=+$("nb").value; if(v>0){NB=v; try{localStorage.setItem(KEY+"_nb",v);}catch(e){} render();} });
 render();
 </script>
 </body>
