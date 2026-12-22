@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wali Ahd — Materials</title>
+<style>
+  :root { --bg:#0b1220; --panel:#111a2e; --line:#26324d; --fg:#e5eaf5; --muted:#8fa0c0; --accent:#38bdf8; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif; }
+  header { padding:16px 20px 8px; }
+  h1 { margin:0; font-size:20px; }
+  .sub { color:var(--muted); font-size:12px; margin-top:2px; }
+  .cards { display:flex; gap:10px; flex-wrap:wrap; padding:8px 20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 14px; min-width:140px; }
+  .card b { display:block; font-size:22px; }
+  .card span { color:var(--muted); font-size:12px; }
+  .card.bad b { color:var(--bad); } .card.ok b { color:var(--ok); }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 20px; }
+  input, select, button { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  .wrap { padding:0 20px 30px; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; min-width:900px; background:var(--panel); border:1px solid var(--line); }
+  th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
+  th { position:sticky; top:0; background:#16213a; font-size:12px; color:var(--muted); font-weight:600; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  td input[type=number] { width:96px; text-align:right; }
+  td input.t { width:100%; min-width:140px; }
+  tr.short td { background:rgba(239,68,68,.10); }
+  .pill { display:inline-block; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:700; }
+  .pill.OK { background:rgba(34,197,94,.2); color:var(--ok); } .pill.SHORT { background:rgba(239,68,68,.22); color:var(--bad); }
+  .pill.NA { background:#1e2a45; color:var(--muted); }
+  .x { color:var(--muted); cursor:pointer; border:0; background:none; padding:0 4px; }
+  .note { color:var(--muted); font-size:12px; padding:0 20px 20px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wali Ahd — Materials · المواد والمستودع والنواقص</h1>
+  <div class="sub">Fill in the quantity columns. Shortage = what is still needed − what is in the warehouse. Edits are saved in this browser. <span id="stamp"></span></div>
+</header>
+<div class="cards" id="cards"></div>
+<div class="bar">
+  <input id="q" placeholder="Search · بحث">
+  <select id="cat"></select>
+  <label><input type="checkbox" id="onlyShort"> Shortages only · النواقص فقط</label>
+  <button id="add">+ Add item</button>
+  <button id="csv">Export CSV</button>
+  <button id="reset">Reset my edits</button>
+</div>
+<div class="wrap">
+<table>
+  <thead><tr>
+    <th>Category</th><th>Item</th><th>Unit</th>
+    <th class="n">Total project qty</th><th class="n">Received</th><th class="n">Issued to site</th>
+    <th class="n">In warehouse</th><th class="n">Still needed</th><th class="n">Shortage</th><th>Status</th><th>Notes</th><th></th>
+  </tr></thead>
+  <tbody id="body"></tbody>
+</table>
+</div>
+<div class="note">Total project qty = full BOQ quantity. Received = delivered to the warehouse. Issued = taken to site. Quantities left empty are not counted as shortages.</div>
+<script>
+// Base data. Replace quantities here (or send the BOQ to Claude) so every viewer sees the same numbers.
+const BASE = {"stamp":"","items":[
+ ["Cables","Main cable 4C x 16 mm²","m"],["Cables","Main cable 4C x 35 mm²","m"],["Cables","Wire 2.5 mm²","m"],["Cables","Wire 1.5 mm²","m"],["Cables","TV / coax cable","m"],
+ ["Conduits","PVC conduit 20 mm","m"],["Conduits","PVC conduit 25 mm","m"],["Conduits","Flexible conduit","m"],
+ ["Boxes","Switch / socket boxes","pcs"],["Boxes","Junction boxes","pcs"],
+ ["Panels","Distribution board (DB)","pcs"],["Panels","Circuit breakers","pcs"],
+ ["Wiring devices","Switches","pcs"],["Wiring devices","Sockets","pcs"],
+ ["Lighting","Internal light fittings","pcs"],["Earthing","Earth rods and copper tape","set"]
+].map(r=>({cat:r[0],item:r[1],unit:r[2],total:null,recv:null,iss:null,note:""}))};
+const KEY="wali_ahd_materials_v1";
+let rows;
+try { rows = JSON.parse(localStorage.getItem(KEY)); } catch(e){ rows=null; }
+if(!Array.isArray(rows)) rows = JSON.parse(JSON.stringify(BASE.items));
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(rows)); }catch(e){} }
+const num = v => (v===null||v===""||v===undefined||isNaN(+v)) ? null : +v;
+const fmt = v => v===null ? "" : (Math.round(v*100)/100).toLocaleString("en-US");
+function calc(r){
+  const t=num(r.total), rc=num(r.recv)||0, is=num(r.iss)||0;
+  const wh = rc-is;
+  if(t===null) return {wh, need:null, short:null, st:"NA"};
+  const need=Math.max(0,t-is), short=Math.max(0,need-wh);
+  return {wh, need, short, st: short>0?"SHORT":"OK"};
+}
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function render(){
+  const q=$("q").value.toLowerCase(), cat=$("cat").value, only=$("onlyShort").checked;
+  const cats=[...new Set(rows.map(r=>r.cat))];
+  const sel=$("cat"), cur=sel.value;
+  sel.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
+  const html=rows.map((r,i)=>{
+    const c=calc(r);
+    if(cat && r.cat!==cat) return "";
+    if(q && !(r.item+r.cat).toLowerCase().includes(q)) return "";
+    if(only && c.st!=="SHORT") return "";
+    const inp=(k)=>`<td class="n"><input type="number" min="0" step="any" data-i="${i}" data-k="${k}" value="${r[k]??""}"></td>`;
+    return `<tr data-row="${i}" class="${c.st==="SHORT"?"short":""}">
+      <td><input class="t" data-i="${i}" data-k="cat" value="${esc(r.cat)}"></td>
+      <td><input class="t" data-i="${i}" data-k="item" value="${esc(r.item)}"></td>
+      <td><input class="t" style="min-width:60px;width:70px" data-i="${i}" data-k="unit" value="${esc(r.unit)}"></td>
+      ${inp("total")}${inp("recv")}${inp("iss")}
+      <td class="n" data-c="wh">${fmt(c.wh)}</td><td class="n" data-c="need">${fmt(c.need)}</td><td class="n" data-c="short"><b>${fmt(c.short)}</b></td>
+      <td data-c="st"><span class="pill ${c.st}">${c.st==="NA"?"—":c.st}</span></td>
+      <td><input class="t" data-i="${i}" data-k="note" value="${esc(r.note)}"></td>
+      <td><button class="x" data-del="${i}" title="Delete">✕</button></td></tr>`;
+  }).join("");
+  $("body").innerHTML=html;
+  cardsRender();
+}
+function cardsRender(){
+  let tot=rows.length, nshort=0, filled=0;
+  rows.forEach(r=>{ if(num(r.total)!==null){filled++; if(calc(r).st==="SHORT") nshort++;} });
+  $("cards").innerHTML=
+    `<div class="card"><b>${tot}</b><span>Items</span></div>`+
+    `<div class="card"><b>${filled}</b><span>With a project quantity</span></div>`+
+    `<div class="card ${nshort?"bad":"ok"}"><b>${nshort}</b><span>Items with a shortage · نواقص</span></div>`;
+}
+$("body").addEventListener("change",e=>{
+  const t=e.target; if(t.dataset.i===undefined) return;
+  const r=rows[+t.dataset.i], k=t.dataset.k;
+  r[k] = t.type==="number" ? (t.value===""?null:+t.value) : t.value;
+  save();
+  const tr=t.closest("tr"), c=calc(r);
+  tr.className=c.st==="SHORT"?"short":"";
+  tr.querySelector('[data-c="wh"]').textContent=fmt(c.wh);
+  tr.querySelector('[data-c="need"]').textContent=fmt(c.need);
+  tr.querySelector('[data-c="short"]').innerHTML="<b>"+fmt(c.short)+"</b>";
+  tr.querySelector('[data-c="st"]').innerHTML=`<span class="pill ${c.st}">${c.st==="NA"?"—":c.st}</span>`;
+  cardsRender();
+});
+$("body").addEventListener("click",e=>{
+  const d=e.target.dataset.del; if(d===undefined) return;
+  if(confirm("Delete this item?")){ rows.splice(+d,1); save(); render(); }
+});
+["q","cat","onlyShort"].forEach(id=>$(id).addEventListener("input",render));
+$("add").onclick=()=>{ rows.push({cat:$("cat").value||"General",item:"New item",unit:"pcs",total:null,recv:null,iss:null,note:""}); save(); render(); };
+$("reset").onclick=()=>{ if(confirm("Discard your edits in this browser?")){ try{localStorage.removeItem(KEY);}catch(e){} rows=JSON.parse(JSON.stringify(BASE.items)); render(); } };
+$("csv").onclick=()=>{
+  const head=["Category","Item","Unit","Total","Received","Issued","In warehouse","Still needed","Shortage","Status","Notes"];
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const lines=[head.map(q).join(",")].concat(rows.map(r=>{const c=calc(r);return [r.cat,r.item,r.unit,r.total,r.recv,r.iss,c.wh,c.need,c.short,c.st,r.note].map(q).join(",");}));
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv"}));
+  a.download="materials.csv"; a.click();
+};
+render();
+</script>
+</body>
+</html>
