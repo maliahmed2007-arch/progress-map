@@ -146,18 +146,18 @@ function renderOverview(){
       <div class="stat"><b>${minV} <small style="font-size:14px;color:var(--muted)">/ ${NB}</small></b><span>Villas fully supplied (weakest group)</span></div>
       <div class="stat"><b>${gs.length}</b><span>Material groups</span></div>
       <div class="stat"><b>${rows.length}</b><span>Items</span></div>
-      <div class="stat"><b class="${nshort?"bad":"okc"}">${nshort}</b><span>Items short · نواقص</span></div>
+      <div class="stat"><b class="${NB-minV?"bad":"okc"}">${NB-minV}</b><span>Villas not fully supplied · نواقص</span></div>
     </div></div>`;
   $("grid").innerHTML=gs.map(g=>`<button class="gc" data-g="${esc(g.c)}" style="--c:${g.v>=NB?"#2ecc71":colorOf(g.c)}">
       <h3><i></i>${esc(g.c)}</h3>
       <div class="ring sm" style="--p:${g.pct}"><b>${pc(g.pct)}</b></div>
-      <div class="info">Villas supplied<br><b>${g.v}</b> / ${NB}<br>${g.n} items · <span class="${g.ns?"bad":"okc"}">${g.ns} short</span></div>
+      <div class="info">Villas supplied<br><b>${g.v}</b> / ${NB}<br>${g.n} items · <span class="${NB-g.v?"bad":"okc"}">${NB-g.v} villas short</span></div>
       <div class="go">View details →</div></button>`).join("");
 }
 function renderDetail(){
   const g=groupStats(cur), only=$("onlyShort").checked;
   $("dtitle").textContent=cur;
-  $("dsum").innerHTML=`Villas supplied <b>${g.v}</b> / ${NB} · ${pc(g.pct)} · ${g.ns} of ${g.n} items short`;
+  $("dsum").innerHTML=`Villas supplied <b>${g.v}</b> / ${NB} · ${pc(g.pct)} · ${NB-g.v} villas not fully supplied`;
   let html="";
   rows.forEach((r,i)=>{
     if(r.cat!==cur) return;
@@ -199,7 +199,7 @@ $("body").addEventListener("change",e=>{
   tr.querySelector('[data-c="vil"]').textContent=c.villas===null?"":c.villas;
   tr.querySelector('[data-c="pct"]').textContent=c.pct===null?"":pc(c.pct);
   tr.querySelector('[data-c="st"]').innerHTML=`<span class="pill ${c.st}">${c.st==="NA"?"—":c.st}</span>`;
-  $("dsum").innerHTML=`Villas supplied <b>${g.v}</b> / ${NB} · ${pc(g.pct)} · ${g.ns} of ${g.n} items short`;
+  $("dsum").innerHTML=`Villas supplied <b>${g.v}</b> / ${NB} · ${pc(g.pct)} · ${NB-g.v} villas not fully supplied`;
 });
 $("body").addEventListener("click",e=>{
   const d=e.target.dataset.del; if(d===undefined) return;
