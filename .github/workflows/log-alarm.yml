@@ -1,0 +1,46 @@
+name: Daily log alarm
+
+# 05:00 UTC = 08:00 Riyadh. It re-checks every hour until 12:00 Riyadh.
+on:
+  schedule:
+    - cron: "0 5-9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Was the RFI log updated today?
+        id: check
+        run: |
+          set +e
+          python3 check_log.py | tee msg.txt
+          echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      - name: Open an issue (this sends you an email / phone notification)
+        if: steps.check.outputs.rc != '0'
+        run: |
+          title="RFI log not updated today"
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -z "$n" ]; then
+            gh issue create --title "$title" --body "$(cat msg.txt). Upload today's RFI Master Log to the log folder."
+          else
+            gh issue comment "$n" --body "$(date -u +%H:%M) UTC - $(cat msg.txt)"
+          fi
+      - name: Close the alarm once the log is updated
+        if: steps.check.outputs.rc == '0'
+        run: |
+          for n in $(gh issue list --state open --search '"RFI log not updated today" in:title' --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Log updated - closing."
+          done
+      - name: Fail the run so GitHub also emails a failure notice
+        if: steps.check.outputs.rc != '0'
+        run: exit 1
