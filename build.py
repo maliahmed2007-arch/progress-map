@@ -47,6 +47,9 @@ def classify(desc):
         fl = m.group(1)
     if "gf&ff" in t.replace(" ", ""):
         fl = "gfff"
+    if fl is None:
+        if re.search(r"\(\s*\d+\s*-\s*(1st|first)\s*floor", t): fl = "ff"
+        elif re.search(r"\(\s*\d+\s*-\s*ground\s*floor", t): fl = "gf"
     if re.search(r"testing\s*(&|and)\s*commissioning", t):
         return "T&C", fl
     if "conduits under pc" in t or ("conduits" in t and "under pc" in t):
@@ -92,6 +95,14 @@ def read_log(path):
     return latest, col
 
 
+def villa_in_text(desc):
+    t = re.sub(r"\s+", " ", str(desc))
+    nums = set(int(x) for x in re.findall(r"(?:villa|building|bldg)\s*(?:no\.?)?\s*\(?\s*(\d{1,3})\b", t, re.I))
+    nums |= set(int(x) for x in re.findall(r"\(\s*(\d{1,3})\s*-\s*(?:gf|ff|roof|flat|1st|first|ground)", t, re.I))
+    nums = {n for n in nums if 1 <= n <= 126}
+    return nums.pop() if len(nums) == 1 else None
+
+
 def evidence(latest, col):
     ev = collections.defaultdict(lambda: collections.defaultdict(list))
     for k, r in latest.items():
@@ -103,6 +114,10 @@ def evidence(latest, col):
         if not name:
             continue
         b = str(r[col["Building No."]] or "").strip()
+        v = villa_in_text(r[col["Document Title/Description/Location"]])
+        if v is not None and b != str(v):
+            print(f"WARNING building mismatch: {k} column says '{b}', description says {v} -> using {v}")
+            b = str(v)
         if b.isdigit():
             ev[int(b)][name].append((k.replace("RAC-AEC-MK31-RFI-", ""), r[col["Rev"]] or 0,
                                      r[col["Final Status Date"]], str(r[col["Status"]] or "").strip()))
