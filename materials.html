@@ -138,12 +138,12 @@ const colorOf = c => COLORS[Math.max(0,groups().indexOf(c))%COLORS.length];
 const groups = () => [...new Set(rows.map(r=>r.cat))];
 function renderOverview(){
   const gs=groups().map(c=>({c,...groupStats(c)}));
-  const minV = gs.length ? Math.min(...gs.map(g=>g.v)) : 0, pct = NB? Math.min(100,minV/NB*100) : 0;
+  const minV = gs.length ? Math.min(...gs.map(g=>g.v)) : 0, pct = gs.length ? gs.reduce((s,g)=>s+g.pct,0)/gs.length : 0;
   const nshort = rows.filter(r=>calc(r).st==="SHORT").length;
   $("total").innerHTML=`<div class="ring" style="--p:${pct};--c:${minV>=NB?"#2ecc71":"#4aa8ff"}"><b>${pc(pct)}</b></div>
     <div><div style="font-size:16px;font-weight:700;margin-bottom:12px">Overall supply</div>
     <div class="stats">
-      <div class="stat"><b>${minV} <small style="font-size:14px;color:var(--muted)">/ ${NB}</small></b><span>Villas fully supplied (weakest group)</span></div>
+      <div class="stat"><b>${minV} <small style="font-size:14px;color:var(--muted)">/ ${NB}</small></b><span>Villas supplied (lighting &amp; wiring devices)</span></div>
       <div class="stat"><b>${gs.length}</b><span>Material groups</span></div>
       <div class="stat"><b>${rows.length}</b><span>Items</span></div>
     </div></div>`;
