@@ -5,22 +5,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wali Ahd — Materials</title>
 <style>
-  :root { --bg:#0b1220; --panel:#111a2e; --line:#26324d; --fg:#e5eaf5; --muted:#8fa0c0; --accent:#38bdf8; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; }
+  :root { --bg:#0b1220; --panel:#111a2e; --line:#26324d; --fg:#e5eaf5; --muted:#8fa0c0; --accent:#38bdf8; --ok:#22c55e; --bad:#ef4444; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif; }
   header { padding:16px 20px 8px; }
   h1 { margin:0; font-size:20px; }
   .sub { color:var(--muted); font-size:12px; margin-top:2px; }
-  .cards { display:flex; gap:10px; flex-wrap:wrap; padding:8px 20px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 14px; min-width:140px; }
-  .card b { display:block; font-size:22px; }
-  .card span { color:var(--muted); font-size:12px; }
-  .card.bad b { color:var(--bad); } .card.ok b { color:var(--ok); }
   .bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 20px; }
   input, select, button { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; }
   button { cursor:pointer; } button:hover { border-color:var(--accent); }
+  .total { margin:8px 20px; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-radius:10px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .total .big { font-size:34px; font-weight:800; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; padding:8px 20px 30px; }
+  .gc { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; cursor:pointer; text-align:left; color:inherit; display:block; width:100%; }
+  .gc:hover { border-color:var(--accent); transform:translateY(-1px); }
+  .gc h3 { margin:0 0 10px; font-size:15px; }
+  .gc .pct { font-size:38px; font-weight:800; line-height:1; }
+  .gc .meta { color:var(--muted); font-size:12px; margin-top:8px; }
+  .pbar { height:9px; background:#0b1220; border-radius:99px; overflow:hidden; margin-top:12px; }
+  .pbar i { display:block; height:100%; background:var(--accent); }
+  .gc.full .pbar i, .total.full .pbar i { background:var(--ok); } .gc.full .pct { color:var(--ok); }
+  .gc .bad { color:var(--bad); font-weight:700; }
   .wrap { padding:0 20px 30px; overflow-x:auto; }
-  table { border-collapse:collapse; width:100%; min-width:900px; background:var(--panel); border:1px solid var(--line); }
+  .dh { display:flex; gap:14px; align-items:center; flex-wrap:wrap; padding:6px 20px; }
+  .dh h2 { margin:0; font-size:18px; }
+  table { border-collapse:collapse; width:100%; min-width:1000px; background:var(--panel); border:1px solid var(--line); }
   th, td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; white-space:nowrap; }
   th { position:sticky; top:0; background:#16213a; font-size:12px; color:var(--muted); font-weight:600; }
   td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
@@ -32,118 +41,162 @@
   .pill.NA { background:#1e2a45; color:var(--muted); }
   .x { color:var(--muted); cursor:pointer; border:0; background:none; padding:0 4px; }
   .note { color:var(--muted); font-size:12px; padding:0 20px 20px; }
+  .hide { display:none; }
 </style>
 </head>
 <body>
 <header>
   <h1>Wali Ahd — Materials · المواد والمستودع والنواقص</h1>
-  <div class="sub">Edit the blue cells. Shortage = what is still needed − what is in the warehouse. Edits are saved in this browser. <span id="stamp"></span></div>
+  <div class="sub">Each material group shows its supply %. Click a group to see every item. Edits are saved in this browser.</div>
 </header>
-<div class="cards" id="cards"></div>
 <div class="bar">
   <label>Buildings · عدد المباني <input id="nb" type="number" min="1" step="1" style="width:80px"></label>
-  <input id="q" placeholder="Search · بحث">
-  <select id="cat"></select>
-  <label><input type="checkbox" id="onlyShort"> Shortages only · النواقص فقط</label>
   <button id="add">+ Add item</button>
   <button id="csv">Export CSV</button>
   <button id="reset">Reset my edits</button>
 </div>
-<div class="wrap">
-<table>
-  <thead><tr>
-    <th>Category</th><th>Item</th><th>Unit</th>
-    <th class="n">Qty per building</th><th class="n">Total project qty</th><th class="n">Received</th><th class="n">Issued to site</th>
-    <th class="n">In warehouse</th><th class="n">Still needed</th><th class="n">Shortage</th><th>Status</th><th>Notes</th><th></th>
-  </tr></thead>
-  <tbody id="body"></tbody>
-</table>
+
+<div id="overview">
+  <div class="total" id="total"></div>
+  <div class="grid" id="grid"></div>
+  <div class="note">Supply % = villas supplied ÷ number of buildings. A group's villas supplied is set by its weakest item: received quantity ÷ quantity per building, rounded down. Items marked "Out of scope" are left out of that count.</div>
 </div>
-<div class="note">Total project qty = quantity per building × number of buildings. Received = delivered to the warehouse. Issued = taken to site. Quantities left empty are not counted as shortages.</div>
+
+<div id="detail" class="hide">
+  <div class="dh">
+    <button id="back">← All groups</button>
+    <h2 id="dtitle"></h2>
+    <span id="dsum" class="sub"></span>
+    <label><input type="checkbox" id="onlyShort"> Shortages only · النواقص فقط</label>
+  </div>
+  <div class="wrap">
+  <table>
+    <thead><tr>
+      <th>Item</th><th>Unit</th>
+      <th class="n">Qty per building</th><th class="n">Total project qty</th><th class="n">Received</th><th class="n">Issued to site</th>
+      <th class="n">In warehouse</th><th class="n">Still needed</th><th class="n">Shortage</th><th class="n">Villas supplied</th><th class="n">Supply %</th><th>Status</th><th>Notes</th><th></th>
+    </tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+  </div>
+  <div class="note">Received = delivered to the warehouse. Issued = taken to site. In warehouse = Received − Issued. Shortage = Still needed − In warehouse.</div>
+</div>
 <script>
-// Base data. Replace quantities here (or send the BOQ to Claude) so every viewer sees the same numbers.
+// Base data. Send updated BOQ / stock to Claude to refresh it for every viewer.
 const BASE = {"buildings":126,"items":[{"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES (MAJLIS & SETTING AREA)3000K,30watt", "unit": "pcs", "per": 38, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES (MAJLIS & SETTING AREA)3000K,30watt", "unit": "pcs", "per": 16, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES (BATHROOMS)4000K,20watt", "unit": "pcs", "per": 20, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES (KITCHEN)4000K,30watt", "unit": "pcs", "per": 8, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "MIRROR LIGHT 4000K,10watt", "unit": "pcs", "per": 12, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES WALL MOUNTED GF EXT W/P,3000K,15watt", "unit": "pcs", "per": 18, "recv": null, "iss": null, "note": ""}, {"cat": "Lighting fixtures", "item": "LIGHTING FIXTURES WALL MOUNTED AT ROOF W/P,3000K,20watt", "unit": "pcs", "per": 6, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 1 GANG 1 WAY", "unit": "pcs", "per": 28, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 2 GANG 1 WAY", "unit": "pcs", "per": 6, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 3 GANG 1 WAY", "unit": "pcs", "per": 10, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 4 GANG 1 WAY", "unit": "pcs", "per": 2, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 1 GANG 2 WAY", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH 2 GANG 2 WAY", "unit": "pcs", "per": 16, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SWITCH DOOR BELL W/P", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "DOOR BELL", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SOCKET WITH SWITCH 13 A SINGLE", "unit": "pcs", "per": 62, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SOCKET WITH SWITCH 13 A SINGLE W/P", "unit": "pcs", "per": 2, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "SOCKET WITH SWITCH 13 A DUPLEX", "unit": "pcs", "per": 36, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "A/C SWITCH 2POLE INDOOR 45A", "unit": "pcs", "per": 26, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "W/H SWITCH 2POLE INDOOR 20A", "unit": "pcs", "per": 12, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "OUT LET 45A (COOKING RANGE)", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "OUT LET 20A( EXT FAN & W/H)", "unit": "pcs", "per": 28, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "BLANK PATE 7*7CM", "unit": "pcs", "per": 8, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "DISCONNECT SWITCH 2POLE 20A W/P", "unit": "pcs", "per": 26, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "TV OUT LET", "unit": "pcs", "per": 18, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "CEILING ROSE", "unit": "pcs", "per": 8, "recv": null, "iss": null, "note": ""}, {"cat": "Wiring devices", "item": "TV SPLITTER 6WAY", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Back boxes", "item": "STEEL BACK BOX 7*7CM,4.7CM", "unit": "pcs", "per": 366, "recv": null, "iss": null, "note": ""}, {"cat": "Back boxes", "item": "STEEL BACK BOX 7*14CM,4.7CM", "unit": "pcs", "per": 36, "recv": null, "iss": null, "note": ""}, {"cat": "Back boxes", "item": "STEEL BACK BOX 20*20CM,4.7CM", "unit": "pcs", "per": 26, "recv": null, "iss": null, "note": ""}, {"cat": "Earthing", "item": "EARTH CLAMP 3/4 INCH", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Earthing", "item": "EARTH ROD 20mm*3M", "unit": "pcs", "per": 2, "recv": null, "iss": null, "note": ""}, {"cat": "Earthing", "item": "EARTH PIT", "unit": "pcs", "per": 2, "recv": null, "iss": null, "note": ""}, {"cat": "Panel boards", "item": "ELECT DISTRIBUTION PANEL", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Panel boards", "item": "KWH METER", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": "Out of scope"}, {"cat": "Conduits & fittings", "item": "PVC PIPE 20mm heavy duty", "unit": "pcs", "per": 400, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC PIPE 25mm heavy duty", "unit": "pcs", "per": 600, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC PIPE 50mm heavy duty", "unit": "pcs", "per": 28, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC COUPLING 20mm", "unit": "pcs", "per": 450, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC COUPLING 25mm", "unit": "pcs", "per": 950, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC COUPLING 50mm", "unit": "pcs", "per": 20, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC MILIBUSH ONE SIDE 20mm", "unit": "pcs", "per": 400, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC MILIBUSH ONE SIDE 25mm", "unit": "pcs", "per": 500, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC MILIBUSH ONE SIDE 50mm", "unit": "pcs", "per": 4, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC BEND 50mm 90 DEGREE", "unit": "pcs", "per": 8, "recv": null, "iss": null, "note": ""}, {"cat": "Conduits & fittings", "item": "PVC MILIBUSH TWO SIDES 25mm", "unit": "pcs", "per": 100, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "2.5mm2 wire", "unit": "roll", "per": 34, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "4mm2 wire", "unit": "roll", "per": 52, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "6mm2 wire", "unit": "roll", "per": 3, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "4*25mm2 CABLE /CU/XLPE/PVC", "unit": "m", "per": 90, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "1*16mm2 CABLE PVC", "unit": "m", "per": 90, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "1*35mm2 bare copper conductor", "unit": "m", "per": 40, "recv": null, "iss": null, "note": ""}, {"cat": "Cables & wires", "item": "RG6 TV CABLE", "unit": "m", "per": 228, "recv": null, "iss": null, "note": "File total says 1; used GF+FF+ROOF per building. Please confirm."}]};
 const KEY="wali_ahd_materials_v2";
-let rows, NB=BASE.buildings;
+let rows, NB=BASE.buildings, cur=null;
 try{ const nb=+localStorage.getItem(KEY+"_nb"); if(nb>0) NB=nb; }catch(e){}
 try { rows = JSON.parse(localStorage.getItem(KEY)); } catch(e){ rows=null; }
 if(!Array.isArray(rows)) rows = JSON.parse(JSON.stringify(BASE.items));
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(rows)); }catch(e){} }
 const num = v => (v===null||v===""||v===undefined||isNaN(+v)) ? null : +v;
 const fmt = v => v===null ? "" : (Math.round(v*100)/100).toLocaleString("en-US");
+const pc = v => (Math.round(v*10)/10)+"%";
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function calc(r){
   const p=num(r.per), t=p===null?null:p*NB, rc=num(r.recv)||0, is=num(r.iss)||0;
   const wh = rc-is;
-  if(t===null) return {t, wh, need:null, short:null, st:"NA"};
+  const villas = (p>0) ? Math.min(NB, Math.floor(rc/p)) : null;
+  const pct = (t>0) ? Math.min(100, rc/t*100) : null;
+  if(t===null) return {t, wh, need:null, short:null, villas, pct, st:"NA"};
   const need=Math.max(0,t-is), short=Math.max(0,need-wh);
-  return {t, wh, need, short, st: short>0?"SHORT":"OK"};
+  return {t, wh, need, short, villas, pct, st: short>0?"SHORT":"OK"};
 }
-const $=id=>document.getElementById(id);
-function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
-function render(){
-  const q=$("q").value.toLowerCase(), cat=$("cat").value, only=$("onlyShort").checked;
-  const cats=[...new Set(rows.map(r=>r.cat))];
-  const sel=$("cat"), cur=sel.value;
-  sel.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
-  const html=rows.map((r,i)=>{
-    const c=calc(r);
-    if(cat && r.cat!==cat) return "";
-    if(q && !(r.item+r.cat).toLowerCase().includes(q)) return "";
-    if(only && c.st!=="SHORT") return "";
+function groupStats(cat){
+  let v=null, n=0, ns=0;
+  rows.forEach(r=>{ if(r.cat!==cat) return; const c=calc(r); n++; if(c.st==="SHORT") ns++;
+    if(c.villas!==null && !/out of scope/i.test(r.note||"")) v = v===null ? c.villas : Math.min(v,c.villas); });
+  v = v===null?0:v;
+  return {v, n, ns, pct: NB? Math.min(100, v/NB*100) : 0};
+}
+const groups = () => [...new Set(rows.map(r=>r.cat))];
+function renderOverview(){
+  const gs=groups().map(c=>({c,...groupStats(c)}));
+  const minV = gs.length ? Math.min(...gs.map(g=>g.v)) : 0, pct = NB? minV/NB*100 : 0;
+  const nshort = rows.filter(r=>calc(r).st==="SHORT").length;
+  $("total").className="total"+(minV>=NB?" full":"");
+  $("total").innerHTML=`<div><div class="big">${pc(pct)}</div><div class="sub">Overall supply · villas fully supplied</div></div>
+    <div style="flex:1;min-width:200px"><div><b>${minV}</b> / ${NB} villas · ${gs.length} groups · ${rows.length} items · <span class="${nshort?"bad":""}" style="${nshort?"color:var(--bad);font-weight:700":""}">${nshort} items short</span></div><div class="pbar"><i style="width:${Math.min(100,pct)}%"></i></div></div>`;
+  $("grid").innerHTML=gs.map(g=>`<button class="gc ${g.v>=NB?"full":""}" data-g="${esc(g.c)}">
+      <h3>${esc(g.c)}</h3><div class="pct">${pc(g.pct)}</div>
+      <div class="pbar"><i style="width:${g.pct}%"></i></div>
+      <div class="meta">Villas supplied <b>${g.v}</b> / ${NB}</div>
+      <div class="meta">${g.n} items · <span class="${g.ns?"bad":""}">${g.ns} short</span></div></button>`).join("");
+}
+function renderDetail(){
+  const g=groupStats(cur), only=$("onlyShort").checked;
+  $("dtitle").textContent=cur;
+  $("dsum").innerHTML=`Villas supplied <b>${g.v}</b> / ${NB} · ${pc(g.pct)} · ${g.ns} of ${g.n} items short`;
+  let html="";
+  rows.forEach((r,i)=>{
+    if(r.cat!==cur) return;
+    const c=calc(r); if(only && c.st!=="SHORT") return;
     const inp=(k)=>`<td class="n"><input type="number" min="0" step="any" data-i="${i}" data-k="${k}" value="${r[k]??""}"></td>`;
-    return `<tr data-row="${i}" class="${c.st==="SHORT"?"short":""}">
-      <td><input class="t" data-i="${i}" data-k="cat" value="${esc(r.cat)}"></td>
-      <td><input class="t" data-i="${i}" data-k="item" value="${esc(r.item)}"></td>
+    html+=`<tr data-row="${i}" class="${c.st==="SHORT"?"short":""}">
+      <td><input class="t" style="min-width:380px" data-i="${i}" data-k="item" value="${esc(r.item)}"></td>
       <td><input class="t" style="min-width:60px;width:70px" data-i="${i}" data-k="unit" value="${esc(r.unit)}"></td>
       ${inp("per")}<td class="n" data-c="tot">${fmt(c.t)}</td>${inp("recv")}${inp("iss")}
       <td class="n" data-c="wh">${fmt(c.wh)}</td><td class="n" data-c="need">${fmt(c.need)}</td><td class="n" data-c="short"><b>${fmt(c.short)}</b></td>
+      <td class="n" data-c="vil">${c.villas===null?"":c.villas}</td><td class="n" data-c="pct">${c.pct===null?"":pc(c.pct)}</td>
       <td data-c="st"><span class="pill ${c.st}">${c.st==="NA"?"—":c.st}</span></td>
       <td><input class="t" data-i="${i}" data-k="note" value="${esc(r.note)}"></td>
       <td><button class="x" data-del="${i}" title="Delete">✕</button></td></tr>`;
-  }).join("");
+  });
   $("body").innerHTML=html;
-  cardsRender();
 }
-function cardsRender(){
-  let tot=rows.length, nshort=0, filled=0;
-  rows.forEach(r=>{ if(num(r.per)!==null){filled++; if(calc(r).st==="SHORT") nshort++;} });
-  $("cards").innerHTML=
-    `<div class="card"><b>${tot}</b><span>Items</span></div>`+
-    `<div class="card"><b>${filled}</b><span>With a project quantity</span></div>`+
-    `<div class="card ${nshort?"bad":"ok"}"><b>${nshort}</b><span>Items with a shortage · نواقص</span></div>`;
+function show(){
+  const g = decodeURIComponent((location.hash||"").slice(1));
+  cur = g && groups().includes(g) ? g : null;
+  $("overview").classList.toggle("hide", cur!==null);
+  $("detail").classList.toggle("hide", cur===null);
+  if(cur===null) renderOverview(); else renderDetail();
+  window.scrollTo(0,0);
 }
+window.addEventListener("hashchange",show);
+$("grid").addEventListener("click",e=>{ const b=e.target.closest("[data-g]"); if(b) location.hash=encodeURIComponent(b.dataset.g); });
+$("back").onclick=()=>{ location.hash=""; if(!location.hash) show(); };
+$("onlyShort").addEventListener("input",renderDetail);
 $("body").addEventListener("change",e=>{
   const t=e.target; if(t.dataset.i===undefined) return;
   const r=rows[+t.dataset.i], k=t.dataset.k;
   r[k] = t.type==="number" ? (t.value===""?null:+t.value) : t.value;
   save();
-  const tr=t.closest("tr"), c=calc(r);
+  const tr=t.closest("tr"), c=calc(r), g=groupStats(cur);
   tr.className=c.st==="SHORT"?"short":"";
   tr.querySelector('[data-c="tot"]').textContent=fmt(c.t);
   tr.querySelector('[data-c="wh"]').textContent=fmt(c.wh);
   tr.querySelector('[data-c="need"]').textContent=fmt(c.need);
   tr.querySelector('[data-c="short"]').innerHTML="<b>"+fmt(c.short)+"</b>";
+  tr.querySelector('[data-c="vil"]').textContent=c.villas===null?"":c.villas;
+  tr.querySelector('[data-c="pct"]').textContent=c.pct===null?"":pc(c.pct);
   tr.querySelector('[data-c="st"]').innerHTML=`<span class="pill ${c.st}">${c.st==="NA"?"—":c.st}</span>`;
-  cardsRender();
+  $("dsum").innerHTML=`Villas supplied <b>${g.v}</b> / ${NB} · ${pc(g.pct)} · ${g.ns} of ${g.n} items short`;
 });
 $("body").addEventListener("click",e=>{
   const d=e.target.dataset.del; if(d===undefined) return;
-  if(confirm("Delete this item?")){ rows.splice(+d,1); save(); render(); }
+  if(confirm("Delete this item?")){ rows.splice(+d,1); save(); show(); }
 });
-["q","cat","onlyShort"].forEach(id=>$(id).addEventListener("input",render));
-$("add").onclick=()=>{ rows.push({cat:$("cat").value||"General",item:"New item",unit:"pcs",per:null,recv:null,iss:null,note:""}); save(); render(); };
-$("reset").onclick=()=>{ if(confirm("Discard your edits in this browser?")){ try{localStorage.removeItem(KEY);}catch(e){} rows=JSON.parse(JSON.stringify(BASE.items)); render(); } };
+$("add").onclick=()=>{
+  const cc=cur||prompt("Group name (existing or new):","General"); if(!cc) return;
+  const nr={cat:cc,item:"New item",unit:"pcs",per:null,recv:null,iss:null,note:""};
+  const at=rows.map(r=>r.cat).lastIndexOf(cc);
+  if(at>=0) rows.splice(at+1,0,nr); else rows.push(nr);
+  save(); if(cur===null) location.hash=encodeURIComponent(cc); else show();
+};
+$("reset").onclick=()=>{ if(confirm("Discard your edits in this browser?")){ try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+"_nb");}catch(e){} rows=JSON.parse(JSON.stringify(BASE.items)); NB=BASE.buildings; $("nb").value=NB; show(); } };
 $("csv").onclick=()=>{
-  const head=["Category","Item","Unit","Qty per building","Total project","Received","Issued","In warehouse","Still needed","Shortage","Status","Notes"];
+  const head=["Category","Item","Unit","Qty per building","Total project","Received","Issued","In warehouse","Still needed","Shortage","Villas supplied","Supply %","Status","Notes"];
   const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
-  const lines=[head.map(q).join(",")].concat(rows.map(r=>{const c=calc(r);return [r.cat,r.item,r.unit,r.per,c.t,r.recv,r.iss,c.wh,c.need,c.short,c.st,r.note].map(q).join(",");}));
+  const lines=[head.map(q).join(",")].concat(rows.map(r=>{const c=calc(r);return [r.cat,r.item,r.unit,r.per,c.t,r.recv,r.iss,c.wh,c.need,c.short,c.villas,c.pct===null?"":Math.round(c.pct*10)/10,c.st,r.note].map(q).join(",");}));
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv"}));
   a.download="materials.csv"; a.click();
 };
 $("nb").value=NB;
-$("nb").addEventListener("change",()=>{ const v=+$("nb").value; if(v>0){NB=v; try{localStorage.setItem(KEY+"_nb",v);}catch(e){} render();} });
-render();
+$("nb").addEventListener("change",()=>{ const v=+$("nb").value; if(v>0){NB=v; try{localStorage.setItem(KEY+"_nb",v);}catch(e){} show();} });
+show();
 </script>
 </body>
 </html>
