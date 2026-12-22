@@ -123,7 +123,7 @@
 <body>
 <header>
   <h1>Wali Ahd — Progress</h1>
-  <div class="sub">126 buildings · click a building for done / remaining · log of 22-12-2026 · generated 2026-12-22 08:58</div>
+  <div class="sub">126 buildings · click a building for done / remaining · log of 22-12-2026 · generated 2026-12-22 09:03</div>
   <div class="counts" id="counts"></div>
 </header>
 
@@ -715,13 +715,23 @@ function renderMap(){
     const zInfo = zoneInfo(zoneOf(slot.b));
     if (zInfo) {
       // zone marker: colored strip along the tile's bottom edge
-      const zr = document.createElementNS(ns,"rect");
-      zr.setAttribute("x", slot.x + 4); zr.setAttribute("y", slot.y + slot.h - 6);
-      zr.setAttribute("width", slot.w - 8); zr.setAttribute("height", 3.5);
-      zr.setAttribute("rx", 1.5);
-      zr.setAttribute("fill", zInfo.color);
-      zr.setAttribute("stroke", "#0b1220"); zr.setAttribute("stroke-width", "0.8");
-      g.appendChild(zr);
+      const bw = slot.w - 8;
+      const bp = Math.max(0, Math.min(100, Number((DATA[slot.b]||{}).pct) || 0));
+      const tr = document.createElementNS(ns,"rect");   // track (full length)
+      tr.setAttribute("x", slot.x + 4); tr.setAttribute("y", slot.y + slot.h - 6);
+      tr.setAttribute("width", bw); tr.setAttribute("height", 3.5);
+      tr.setAttribute("rx", 1.5);
+      tr.setAttribute("fill", "#0b1220"); tr.setAttribute("fill-opacity", "0.45");
+      g.appendChild(tr);
+      if (bp > 0) {
+        const zr = document.createElementNS(ns,"rect"); // fill = villa completion %
+        zr.setAttribute("x", slot.x + 4); zr.setAttribute("y", slot.y + slot.h - 6);
+        zr.setAttribute("width", bw * bp / 100); zr.setAttribute("height", 3.5);
+        zr.setAttribute("rx", 1.5);
+        zr.setAttribute("fill", zInfo.color);
+        zr.setAttribute("stroke", "#0b1220"); zr.setAttribute("stroke-width", "0.8");
+        g.appendChild(zr);
+      }
     }
     const txt = document.createElementNS(ns,"text");
     txt.setAttribute("x", slot.x + slot.w/2); txt.setAttribute("y", slot.y + slot.h/2 + 4);
