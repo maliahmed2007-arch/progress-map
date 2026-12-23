@@ -109,7 +109,7 @@ const BASE = {"buildings":126,"items":[{"cat":"Lighting fixtures","item":"LIGHTI
 const GROUP_VILLAS={"Lighting fixtures":52,"Wiring devices":52,"Conduits & fittings":122,"Cables & wires":76,"Back boxes":108}; // villas delivered per sheets (27+20+5)
 const LINKS={"Conduits & fittings":"Wall RF","Back boxes":"Wall RF","Earthing":"T&C"}; // group -> progress-map task that releases its materials
 let DONE={}, LINKINFO="";
-const linkOf=r=>LINKS[r.cat]||(/W\/P/i.test(r.item||"")?null:(r.cat==="Lighting fixtures"?"3rd Fix":(r.cat==="Wiring devices"?"3rd Fix Sockets":null)))||(/mm2 wire/i.test(r.item||"")?"Wiring FF":(/RG6/i.test(r.item||"")?"TV Wiring":(/CABLE\b.*(XLPE|PVC)/i.test(r.item||"")?"Cable":null)));
+const linkOf=r=>LINKS[r.cat]||(r.cat==="Lighting fixtures"?"3rd Fix":(r.cat==="Wiring devices"?"3rd Fix Sockets":null))||(/mm2 wire/i.test(r.item||"")?"Wiring FF":(/RG6/i.test(r.item||"")?"TV Wiring":(/CABLE\b.*(XLPE|PVC)/i.test(r.item||"")?"Cable":null)));
 function issOf(r){ const v=num(r.iss); if(v!==null) return v; const t=linkOf(r), p=num(r.per);
   if(t && DONE[t]!==undefined && p>0) return DONE[t]*p; return null; }
 const KEY="wali_ahd_materials_v2";
@@ -233,7 +233,7 @@ fetch("index.html?x="+Date.now()).then(r=>r.text()).then(h=>{
   if(!m) return; const D=JSON.parse(m[1]), E=e?JSON.parse(e[1]):{}, cnt={};
   Object.keys(D).forEach(b=>{ D[b].tasks.forEach(t=>{ let d=!!t.t; if(E[b]&&Object.prototype.hasOwnProperty.call(E[b],t.name)) d=!!E[b][t.name]; if(d) cnt[t.name]=(cnt[t.name]||0)+1; }); if(D[b].extra) Object.keys(D[b].extra).forEach(k=>{ if(D[b].extra[k]) cnt[k]=(cnt[k]||0)+1; }); });
   ["Wall RF","Wiring FF","TV Wiring","Cable","3rd Fix","3rd Fix Sockets","T&C"].forEach(k=>{ DONE[k]=cnt[k]||0; });
-  LINKINFO="Issued (auto) from the progress map"+(s?" · log of "+s[1]:"")+": "+Object.keys(DONE).map(k=>k+" done in "+DONE[k]+" villas").join(", ")+" → first-fix materials (conduits, fittings, back boxes) follow Wall RF; wire rolls follow Wiring FF (any wiring request that mentions flat 12); RG6 TV cable follows TV Wiring; main cables (4x25, 16mm) follow Cable; internal lighting follows 3rd Fix; internal sockets & switches follow 3rd Fix Sockets (W/P external items stay manual); earthing materials follow T&C.";
+  LINKINFO="Issued (auto) from the progress map"+(s?" · log of "+s[1]:"")+": "+Object.keys(DONE).map(k=>k+" done in "+DONE[k]+" villas").join(", ")+" → first-fix materials (conduits, fittings, back boxes) follow Wall RF; wire rolls follow Wiring FF (any wiring request that mentions flat 12); RG6 TV cable follows TV Wiring; main cables (4x25, 16mm) follow Cable; all lighting (internal, external, mirror) follows 3rd Fix (internal lighting); all wiring devices (sockets, switches, W/P) follow 3rd Fix Sockets; earthing materials follow T&C.";
   show();
 }).catch(()=>{});
 </script>
