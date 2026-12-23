@@ -68,6 +68,8 @@ def classify(desc):
         return "Cable", fl
     if "termination of electrical distribution panels" in t:
         return "Termination Panel", fl
+    if "3rd fix" in t and "internal" in t and "switches" in t and "sockets" in t:
+        return "3rd Fix Sockets", fl  # tracked for the materials page only (not a progress task)
     if "3rd fix" in t and "internal" in t and "lighting fixtures" in t:
         return "3rd Fix", fl          # only internal lighting closes this item
     return None, fl
@@ -152,7 +154,9 @@ def build_data(ev):
         counted = [t for t in tasks if t["name"] in WEIGHT]
         pctW = sum(WEIGHT[t["name"]] for t in counted if t["t"])
         taskdone = [t["t"] for t in tasks]
+        socket_rows = [x for x in ev.get(b, {}).get("3rd Fix Sockets", []) if x[3].lower() in APPROVED]
         data[str(b)] = {
+            "extra": {"3rd Fix Sockets": bool(socket_rows)},
             "stage": stage_of(flags), "total": sum(taskdone), "all": all(taskdone),
             "remaining": [t["name"] for t in tasks if not t["t"]], "issues": [], "tasks": tasks,
             "taskdone": taskdone, "pct": round(pctW, 1), "ntasks": len(tasks), "mismatches": [],
