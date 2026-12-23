@@ -123,6 +123,10 @@ def evidence(latest, col):
         if b.isdigit():
             ev[int(b)][name].append((k.replace("RAC-AEC-MK31-RFI-", ""), r[col["Rev"]] or 0,
                                      r[col["Final Status Date"]], str(r[col["Status"]] or "").strip()))
+            if name == "Wiring" and re.search(r"flat\s*(?:no\.?)?\s*[\d,&\s]*\b12\b", str(r[col["Document Title/Description/Location"]]), re.I):
+                # materials page only: first-floor wire pulling = any wiring RFI that mentions flat 12
+                ev[int(b)]["Wiring FF"].append((k.replace("RAC-AEC-MK31-RFI-", ""), r[col["Rev"]] or 0,
+                                                r[col["Final Status Date"]], str(r[col["Status"]] or "").strip()))
     return ev
 
 
@@ -156,7 +160,8 @@ def build_data(ev):
         taskdone = [t["t"] for t in tasks]
         socket_rows = [x for x in ev.get(b, {}).get("3rd Fix Sockets", []) if x[3].lower() in APPROVED]
         data[str(b)] = {
-            "extra": {"3rd Fix Sockets": bool(socket_rows)},
+            "extra": {"3rd Fix Sockets": bool(socket_rows),
+                      "Wiring FF": bool([x for x in ev.get(b, {}).get("Wiring FF", []) if x[3].lower() in APPROVED])},
             "stage": stage_of(flags), "total": sum(taskdone), "all": all(taskdone),
             "remaining": [t["name"] for t in tasks if not t["t"]], "issues": [], "tasks": tasks,
             "taskdone": taskdone, "pct": round(pctW, 1), "ntasks": len(tasks), "mismatches": [],
