@@ -95,12 +95,12 @@
     <thead><tr>
       <th>Item</th>
       <th class="n">Qty / building</th><th class="n">Total project</th><th class="n">Received</th><th class="n">Issued</th>
-      <th class="n">In warehouse (calc)</th><th class="n" id="balth">Stock sheet</th><th class="n">Villas supplied</th><th class="n">Supply %</th><th>Notes</th><th></th>
+      <th class="n">In warehouse (calc)</th><th class="n" id="balth">Stock sheet</th><th class="n">Material on site</th><th class="n">Villas supplied</th><th class="n">Supply %</th><th>Notes</th><th></th>
     </tr></thead>
     <tbody id="body"></tbody>
   </table>
   </div>
-  <div class="note">Received = delivered to the warehouse. Issued = taken to site. In warehouse = Received − Issued.</div>
+  <div class="note">Received = delivered to the warehouse. Issued = taken to site (auto from the progress map). In warehouse (calc) = Received − Issued. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed.</div>
 </div>
 </div>
 <script>
@@ -151,7 +151,6 @@ function renderOverview(){
   $("total").innerHTML=`<div class="ring" style="--p:${pct};--c:${minV>=NB?"#2ecc71":"#4aa8ff"}"><b>${pc(pct)}</b></div>
     <div><div style="font-size:16px;font-weight:700;margin-bottom:12px">Overall supply</div>
     <div class="stats">
-      <div class="stat"><b>${minV} <small style="font-size:14px;color:var(--muted)">/ ${NB}</small></b><span>Villas supplied (lighting &amp; wiring devices)</span></div>
       <div class="stat"><b>${gs.length}</b><span>Material groups</span></div>
       <div class="stat"><b>${rows.length}</b><span>Items</span></div>
     </div></div>`;
@@ -161,6 +160,7 @@ function renderOverview(){
       <div class="info">Villas supplied<br><b>${g.v}</b> / ${NB}<br>${g.n} items</div>
       <div class="go">View details →</div></button>`).join("");
 }
+const siteOf=(r,c)=>{ const b=num(r.bal); return b===null?"":fmt(c.wh-b); };
 function renderDetail(){
   $("balth").textContent="Stock sheet · "+(BASE.balDate||"");
   const g=groupStats(cur);
@@ -174,7 +174,7 @@ function renderDetail(){
     html+=`<tr data-row="${i}">
       <td class="item">${esc(r.item)} <small>${esc(r.unit)}</small></td>
       ${inp("per")}<td class="n" data-c="tot">${fmt(c.t)}</td>${inp("recv")}<td class="n"><input type="number" min="0" step="any" data-i="${i}" data-k="iss" value="${issOf(r)??""}" class="${num(r.iss)===null&&issOf(r)!==null?"auto":""}" title="${num(r.iss)===null&&issOf(r)!==null?"Auto: villas with "+linkOf(r)+" done x qty per building":""}"></td>
-      <td class="n" data-c="wh">${fmt(c.wh)}</td><td class="n"><input type="number" min="0" step="any" data-i="${i}" data-k="bal" value="${r.bal??""}" title="${esc(r.balnote||"")}"></td>
+      <td class="n" data-c="wh">${fmt(c.wh)}</td><td class="n"><input type="number" min="0" step="any" data-i="${i}" data-k="bal" value="${r.bal??""}" title="${esc(r.balnote||"")}"></td><td class="n" data-c="site">${siteOf(r,c)}</td>
       <td class="n" data-c="vil">${c.villas===null?"":c.villas}</td><td class="n" data-c="pct">${c.pct===null?"":pc(c.pct)}</td>
       
       <td><input style="min-width:130px" data-i="${i}" data-k="note" value="${esc(r.note)}"></td>
@@ -202,6 +202,7 @@ $("body").addEventListener("change",e=>{
   const tr=t.closest("tr"), c=calc(r), g=groupStats(cur);
   tr.querySelector('[data-c="tot"]').textContent=fmt(c.t);
   tr.querySelector('[data-c="wh"]').textContent=fmt(c.wh);
+  tr.querySelector('[data-c="site"]').textContent=siteOf(r,c);
   tr.querySelector('[data-c="vil"]').textContent=c.villas===null?"":c.villas;
   tr.querySelector('[data-c="pct"]').textContent=c.pct===null?"":pc(c.pct);
   $("dsum").innerHTML=`Villas supplied <b>${g.v}</b> / ${NB} · ${pc(g.pct)}`;
