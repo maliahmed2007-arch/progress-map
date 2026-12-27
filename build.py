@@ -121,12 +121,19 @@ def evidence(latest, col):
             print(f"WARNING building mismatch: {k} column says '{b}', description says {v} -> using {v}")
             b = str(v)
         if b.isdigit():
-            ev[int(b)][name].append((k.replace("RAC-AEC-MK31-RFI-", ""), r[col["Rev"]] or 0,
-                                     r[col["Final Status Date"]], str(r[col["Status"]] or "").strip()))
-            if name == "Wiring" and re.search(r"flat\s*(?:no\.?)?\s*[\d,&\s]*\b12\b", str(r[col["Document Title/Description/Location"]]), re.I):
-                # materials page only: first-floor wire pulling = any wiring RFI that mentions flat 12
-                ev[int(b)]["Wiring FF"].append((k.replace("RAC-AEC-MK31-RFI-", ""), r[col["Rev"]] or 0,
-                                                r[col["Final Status Date"]], str(r[col["Status"]] or "").strip()))
+            rec = (k.replace("RAC-AEC-MK31-RFI-", ""), r[col["Rev"]] or 0,
+                   r[col["Final Status Date"]], str(r[col["Status"]] or "").strip())
+            if name == "Wiring":
+                # "Wiring" task = FIRST-FLOOR wire pulling only (flats 11 & 12; early RFIs used 1-4 numbering,
+                # where 3 = 11 and 4 = 12). Ground-floor-only wiring RFIs (flats 01 & 02) do not count.
+                d = str(r[col["Document Title/Description/Location"]])
+                m = re.search(r"flat\s*(?:no\.?)?\s*([\d,&\s]+)", d, re.I) or re.search(r"1st\s*floor\W*([\d,&\s]+)", d, re.I)
+                nums = set(int(x) for x in re.findall(r"\d+", m.group(1))) if m else set()
+                if nums & {11, 12, 3, 4}:
+                    ev[int(b)]["Wiring"].append(rec)
+                    ev[int(b)]["Wiring FF"].append(rec)
+            else:
+                ev[int(b)][name].append(rec)
     return ev
 
 
