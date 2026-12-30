@@ -107,7 +107,7 @@
     const INSTALLED = {"Lighting fixtures": "3rd Fix", "Wiring devices": "3rd Fix Sockets", "Conduits & fittings": "Wall RF",
                        "Back boxes": "Wall RF", "Panel boards": "Termination Panel", "Earthing": "T&C"};
     const NAMES = {"Lighting fixtures": "وحدات الإنارة", "Wiring devices": "مفاتيح وبرايز", "Conduits & fittings": "مواسير ولوازمها",
-                   "Back boxes": "علب خلفية", "Cables & wires": "كابلات وأسلاك", "Earthing": "تأريض", "Panel boards": "لوحات كهرباء"};
+                   "Back boxes": "علب خلفية", "Cables & wires": "كابلات وأسلاك", "Earthing": "تأريض", "Panel boards": "لوحات كهرباء", "KWH meters": "عدادات الكهرباء"};
     const doneIn = t => Object.values(DATA).filter(d => (d.extra && t in d.extra) ? d.extra[t] : d.tasks.some(x => x.name === t && x.t)).length;
     let groups = null, stockDate = "", failed = false;
     fetch("materials.html").then(r => r.text()).then(h => {

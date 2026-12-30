@@ -34,7 +34,7 @@
     "Villas supplied": "فلل وصلت موادها", "Supply %": "نسبة التوريد", "Notes": "ملاحظات",
     "Overall supply": "إجمالي التوريد", "Material groups": "مجموعات المواد", "Items": "الأصناف", "View details →": "التفاصيل ←",
     "Lighting fixtures": "وحدات الإنارة", "Wiring devices": "مفاتيح وبرايز", "Conduits & fittings": "مواسير ولوازمها", "Back boxes": "علب خلفية",
-    "Cables & wires": "كابلات وأسلاك", "Earthing": "تأريض", "Panel boards": "لوحات كهرباء",
+    "Cables & wires": "كابلات وأسلاك", "Earthing": "تأريض", "Panel boards": "لوحات كهرباء", "KWH meters": "عدادات الكهرباء",
     "pcs": "قطعة", "m": "متر", "roll": "لفة",
     // dialogs
     "Reset all task edits for this map?": "تمسح كل تعديلات التاسكات؟", "Task edits imported.": "التعديلات اتضافت.",
