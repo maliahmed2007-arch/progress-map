@@ -34,7 +34,7 @@
     link("navHome", "index.html#home", "M4 11l8-7l8 7v9h-5v-6H9v6H4z", T("الرئيسية", "Home"))
     + link("navMap", "index.html#map", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", T("الخريطة", "Map"))
     + link("navMat", "materials.html", "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9", T("المستودع", "Warehouse"))
-    + `<button type="button" id="navUp">${icon("M12 16V4M7 9l5-5l5 5M4 16v4h16v-4")}${T("رفع اللوج", "Upload log")}</button>`
+    + `<button type="button" id="navUp" hidden>${icon("M12 16V4M7 9l5-5l5 5M4 16v4h16v-4")}${T("رفع اللوج", "Upload log")}</button>`
     + `<button type="button" id="navInstall" hidden>${icon("M4 5h16v11H4zM9 20h6M12 8v5M9.5 10.5l2.5 2.5l2.5-2.5")}${T("تثبيت", "Install")}</button>`;
   const markNav = () => {
     const on = !isMap ? "navMat" : isHome() ? "navHome" : "navMap";
@@ -160,7 +160,9 @@
     if (isHome()) view();
   }
 
-  /* ---- upload the RFI log straight to the repository (the workflow then rebuilds the page) ---- */
+  /* ---- upload the RFI log straight to the repository (the workflow then rebuilds the page) ----
+     Owner only: the button is hidden until the repository owner signs in on this device with a GitHub key.
+     Five quick taps on the page title open the sign-in. GitHub itself refuses anyone without write access. */
   const REPO = "maliahmed2007-arch/progress-map", BRANCH = "main", TOKEN = "wali_gh_token";
   const stampOf = h => (h.match(/log of [^<]*generated [\d-]+ [\d:]+/) || [""])[0];
   const liveStamp = async () => stampOf(await (await fetch("index.html", {cache: "no-cache"})).text());
@@ -203,9 +205,9 @@
 
   const dlg = document.createElement("dialog");
   dlg.className = "app-up"; dlg.dir = ar ? "rtl" : "ltr";
-  dlg.innerHTML = `<form method="dialog"><h2>${T("رفع لوج الـ RFIs", "Upload the RFI log")}</h2><button class="u-x" aria-label="${T("إغلاق", "Close")}">✕</button></form>
-    <label>${T("ملف اللوج (.xlsx)", "Log file (.xlsx)")}<input type="file" id="uFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
-    <label>${T("تاريخ اللوج", "Log date")}<input type="date" id="uDate"></label>
+  dlg.innerHTML = `<form method="dialog"><h2 id="uTitle"></h2><button class="u-x" aria-label="${T("إغلاق", "Close")}">✕</button></form>
+    <div id="uForm"><label>${T("ملف اللوج (.xlsx)", "Log file (.xlsx)")}<input type="file" id="uFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+    <label>${T("تاريخ اللوج", "Log date")}<input type="date" id="uDate"></label></div>
     <div id="uKeyBox"><label>${T("مفتاح GitHub (مرة واحدة بس)", "GitHub key (once only)")}<input type="password" id="uKey" autocomplete="off" placeholder="github_pat_…"></label>
       <details><summary>${T("أجيب المفتاح منين؟", "Where do I get the key?")}</summary><ol>
         <li>${T("افتح", "Open")} <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">${T("صفحة إنشاء المفتاح", "the token page")}</a></li>
@@ -213,26 +215,51 @@
         <li>Permissions: <b>Contents</b> = <b>Read and write</b></li>
         <li>${T("اضغط Generate token وانسخه هنا", "Press Generate token and paste it here")}</li></ol>
         <p>${T("المفتاح بيتحفظ على الجهاز ده بس. ماتبعتوش لحد.", "The key is kept on this device only. Do not share it.")}</p></details></div>
-    <button type="button" class="u-go" id="uGo">${T("رفع", "Upload")}</button>
+    <button type="button" class="u-go" id="uGo"></button>
     <p id="uMsg" role="status"></p>
-    <p class="u-alt"><a target="_blank" rel="noopener" href="https://github.com/${REPO}/upload/${BRANCH}/log">${T("أو ارفعه من موقع GitHub من غير مفتاح", "Or upload on GitHub without a key")}</a>
+    <p class="u-alt" id="uAlt"><a target="_blank" rel="noopener" href="https://github.com/${REPO}/upload/${BRANCH}/log">${T("أو ارفعه من موقع GitHub من غير مفتاح", "Or upload on GitHub without a key")}</a>
       <button type="button" id="uForget">${T("مسح المفتاح من الجهاز", "Remove the key")}</button></p>`;
   document.body.append(dlg);
   const $ = id => document.getElementById(id);
   const say = (t, bad) => { $("uMsg").textContent = t; $("uMsg").className = bad ? "bad" : ""; };
-  const keyUi = () => { const has = !!store.get(TOKEN); $("uKeyBox").hidden = has; $("uForget").hidden = !has; };
-  $("navUp").onclick = () => { keyUi(); if (!$("uGo").disabled) { say(""); if (!$("uDate").value) $("uDate").value = today(); } dlg.showModal(); };
-  $("uForget").onclick = () => { try { localStorage.removeItem(TOKEN); } catch (e) {} keyUi(); };
+  const keyUi = () => { const has = !!store.get(TOKEN); 
+    $("uKeyBox").hidden = has; $("uForm").hidden = $("uAlt").hidden = $("navUp").hidden = !has;
+    $("uTitle").textContent = has ? T("رفع لوج الـ RFIs", "Upload the RFI log") : T("دخول صاحب المشروع", "Owner sign-in");
+    $("uGo").textContent = has ? T("رفع", "Upload") : T("دخول", "Sign in"); };
+  const openUp = $("navUp").onclick = () => { keyUi(); if (!$("uGo").disabled) { say(""); if (!$("uDate").value) $("uDate").value = today(); } dlg.showModal(); };
+  $("uForget").onclick = () => { try { localStorage.removeItem(TOKEN); } catch (e) {} say(""); keyUi(); dlg.close(); };
+  keyUi();
+  let taps = [];
+  document.querySelector("h1").addEventListener("click", () => {
+    taps = [...taps.filter(t => Date.now() - t < 3000), Date.now()];
+    if (taps.length >= 5) { taps = []; openUp(); }
+  });
+  async function signIn() {
+    const key = $("uKey").value.trim();
+    if (!key) return say(T("اكتب مفتاح GitHub", "Enter the GitHub key"), true);
+    $("uGo").disabled = true; say(T("بتأكد من الحساب…", "Checking the account…"));
+    try {
+      const r = await fetch("https://api.github.com/user", {headers: {Authorization: "Bearer " + key, Accept: "application/vnd.github+json"}, cache: "no-store"});
+      if (r.status === 401) throw Error(T("المفتاح غلط أو انتهت مدته", "The key is wrong or has expired"));
+      if (!r.ok) throw Error("GitHub: " + r.status);
+      if ((await r.json()).login !== REPO.split("/")[0]) throw Error(T("الحساب ده مش صاحب المشروع", "This account is not the project owner"));
+      store.set(TOKEN, key); $("uKey").value = ""; keyUi();
+      say(T("أهلًا، تقدر ترفع اللوج دلوقتي", "Signed in. You can upload the log now"));
+    } catch (e) {
+      say(e instanceof TypeError ? T("مشكلة في الاتصال، جرّب تاني", "Connection problem, try again") : e.message, true);
+    } finally { $("uGo").disabled = false; }
+  }
   $("uFile").onchange = () => {
     const f = $("uFile").files[0], m = f && f.name.match(/(\d{2})-(\d{2})-(\d{4})/);
     if (m) $("uDate").value = `${m[3]}-${m[2]}-${m[1]}`;
   };
   $("uGo").onclick = async () => {
-    const f = $("uFile").files[0], day = $("uDate").value, key = store.get(TOKEN) || $("uKey").value.trim();
+    const key = store.get(TOKEN);
+    if (!key) return signIn();
+    const f = $("uFile").files[0], day = $("uDate").value;
     if (!f) return say(T("اختار ملف اللوج الأول", "Choose the log file first"), true);
     if (!day) return say(T("اختار تاريخ اللوج", "Choose the log date"), true);
     if (day > today()) return say(T("تاريخ اللوج في المستقبل، راجعه", "The log date is in the future"), true);
-    if (!key) return say(T("محتاج مفتاح GitHub أول مرة", "The GitHub key is needed the first time"), true);
     $("uGo").disabled = true;
     try {
       say(T("بفحص الملف…", "Checking the file…"));
@@ -258,7 +285,7 @@
       if (put.status === 403 || put.status === 404) throw Error(T("المفتاح مالوش صلاحية كتابة على progress-map", "The key cannot write to progress-map"));
       if (put.status === 409) throw Error(T("المستودع بيتحدّث دلوقتي، جرّب تاني بعد دقيقة", "The repository is being updated, try again in a minute"));
       if (!put.ok) throw Error("GitHub: " + put.status);
-      store.set(TOKEN, key); $("uKey").value = ""; $("uFile").value = ""; keyUi();
+      $("uFile").value = "";
       say(T("اترفع ✓ الصفحة بتتحدّث، بتاخد كام دقيقة…", "Uploaded ✓ The page is being rebuilt, this takes a few minutes…"));
       for (let i = 0; i < 32; i++) {
         await new Promise(r => setTimeout(r, 15000));
