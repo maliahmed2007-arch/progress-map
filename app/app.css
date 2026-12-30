@@ -79,3 +79,10 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(var(--na
 .app-up details { margin-top: 8px; font-size: 13px; } .app-up ol { padding-inline-start: 20px; margin: 6px 0; }
 .app-up [hidden] { display: none; }
 .u-alt { font-size: 13px; margin: 8px 0 0; }
+/* Arabic layout (html[dir=rtl] is set by ar.js); the map itself keeps its real left-to-right plan */
+[dir=rtl] .mapcard, [dir=rtl] #map { direction: ltr; }
+[dir=rtl] * { letter-spacing: 0 !important; }
+[dir=rtl] .tt th:first-child, [dir=rtl] .tt td:first-child, [dir=rtl] .wrap th:first-child { text-align: right; }
+[dir=rtl] td.item { direction: ltr; text-align: right; }
+[dir=rtl] .app-x { float: left; }
+[dir=rtl] .gc { text-align: right; }

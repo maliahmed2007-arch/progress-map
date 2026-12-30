@@ -90,6 +90,13 @@
     }
   }
 
+  if (!isMap) {
+    const lang = document.createElement("button");
+    lang.id = "langBtn"; lang.textContent = "عربي / EN";
+    lang.onclick = () => { store.set("progress_lang", ar ? "en" : "ar"); location.reload(); };
+    document.getElementById("csv").after(lang);
+  }
+
   /* ---- home: progress + warehouse together ---- */
   if (isMap) {
     const home = document.createElement("main");
@@ -186,6 +193,11 @@
   const base64 = buf => new Promise((ok, no) => {
     const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(new Blob([buf]));
   });
+  // The id git gives a file: equal ids mean the same file is already in the repository.
+  const gitId = async buf => {
+    const all = await new Blob([`blob ${buf.byteLength}\0`, buf]).arrayBuffer();
+    return [...new Uint8Array(await crypto.subtle.digest("SHA-1", all))].map(x => x.toString(16).padStart(2, "0")).join("");
+  };
   const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
   const dlg = document.createElement("dialog");
@@ -227,6 +239,8 @@
       const names = await sheetNames(buf).catch(() => []);
       if (names && !names.includes("WIR-RFIs Log")) throw Error(T("ده مش ملف اللوج: مفيهوش شيت «WIR-RFIs Log»", "This is not the log: it has no \u201cWIR-RFIs Log\u201d sheet"));
       const before = await liveStamp().catch(() => "");
+      const live = before.match(/log of (\d{2})-(\d{2})-(\d{4})/);
+      if (live && day < `${live[3]}-${live[2]}-${live[1]}`) throw Error(T(`الصفحة عليها لوج أحدث (${live[1]}/${live[2]}/${live[3]}). راجع التاريخ أو الملف.`, `The page already has a newer log (${live[1]}/${live[2]}/${live[3]}). Check the date or the file.`));
       say(T("برفع اللوج…", "Uploading…"));
       const [y, mo, d] = day.split("-"), name = `RFI_Master_Log_-_MK31_${d}-${mo}-${y}.xlsx`;
       const url = `https://api.github.com/repos/${REPO}/contents/log/${name}`;
@@ -235,9 +249,13 @@
       if (old.status === 401) { try { localStorage.removeItem(TOKEN); } catch (e) {} keyUi(); throw Error(T("المفتاح غلط أو انتهت مدته", "The key is wrong or has expired")); }
       if (!old.ok && old.status !== 404) throw Error("GitHub: " + old.status);
       const body = {message: `Upload RFI log ${d}-${mo}-${y}`, branch: BRANCH, content: await base64(buf)};
-      if (old.ok) body.sha = (await old.json()).sha;
+      if (old.ok) {
+        body.sha = (await old.json()).sha;
+        if (body.sha === await gitId(buf)) throw Error(T("نفس الملف ده مرفوع قبل كده، مفيش حاجة جديدة", "This exact file is already uploaded"));
+      }
       const put = await fetch(url, {method: "PUT", headers, body: JSON.stringify(body)});
       if (put.status === 403 || put.status === 404) throw Error(T("المفتاح مالوش صلاحية كتابة على progress-map", "The key cannot write to progress-map"));
+      if (put.status === 409) throw Error(T("المستودع بيتحدّث دلوقتي، جرّب تاني بعد دقيقة", "The repository is being updated, try again in a minute"));
       if (!put.ok) throw Error("GitHub: " + put.status);
       store.set(TOKEN, key); $("uKey").value = ""; $("uFile").value = ""; keyUi();
       say(T("اترفع ✓ الصفحة بتتحدّث، بتاخد كام دقيقة…", "Uploaded ✓ The page is being rebuilt, this takes a few minutes…"));

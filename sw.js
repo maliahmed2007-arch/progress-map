@@ -1,7 +1,7 @@
 // Offline support. Always tries the network first so a new log shows up right away;
 // the last good copy is used only when there is no (or very slow) connection.
-const CACHE = "wali-ahd-app-v1";
-const FILES = ["index.html", "materials.html", "manifest.webmanifest", "app/app.css", "app/app.js",
+const CACHE = "wali-ahd-app-v2";
+const FILES = ["index.html", "materials.html", "manifest.webmanifest", "app/app.css", "app/app.js", "app/ar.js",
                "app/icon-192.png", "app/icon-512.png", "app/apple-touch-icon.png"];
 const SLOW_MS = 8000;
 
