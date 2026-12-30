@@ -92,3 +92,4 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(var(--na
 .app-up { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .u-box { margin-top: 14px; padding: 12px 14px 14px; border: 1px solid #334155; border-radius: 12px; background: #172033; }
 .u-box h3 { margin: 0; font-size: 15px; } .u-box p { margin: 10px 0 0; } .u-box p:empty, #uMsg:empty { display: none; }
+[dir=rtl] td.n { unicode-bidi: plaintext; text-align: right; }

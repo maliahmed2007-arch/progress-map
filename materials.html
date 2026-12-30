@@ -58,6 +58,7 @@
   .note { color:var(--muted); font-size:12px; margin-top:14px; max-width:900px; }
   .hide { display:none; }
   @media (max-width:640px){ .hero .stats { grid-template-columns:1fr 1fr; } .hero { grid-template-columns:1fr; justify-items:center; text-align:center; padding:18px; } }
+  .extra { color:#ffd24a; }
   input.auto { color:#4aa8ff; font-style:italic; }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -108,6 +109,7 @@
   </table>
   </div>
   <div class="note">Received = delivered to the warehouse. Issued = taken to site (auto from the progress map). In warehouse (calc) = Received − Issued. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed.</div>
+  <div class="note">"+ extra (earlier stock)" = the warehouse holds more than Received − Issued. The extra is stock left from an earlier project.</div>
 </div>
 </div>
 <script>
@@ -166,7 +168,9 @@ function renderOverview(){
       <div class="info">Villas supplied<br><b>${g.v}</b> / ${NB}<br>${g.n} items</div>
       <div class="go">View details →</div></button>`).join("");
 }
-const siteOf=(r,c)=>{ const b=num(r.bal); return b===null?"":fmt(c.wh-b); };
+// Stock above "received - issued" is not on site: it was in the warehouse from an earlier project.
+const siteOf=(r,c)=>{ const b=num(r.bal); if(b===null) return ""; const s=c.wh-b;
+  return s<0 ? `<span class="extra">+${fmt(-s)} extra</span><br><small class="extra">earlier stock</small>` : fmt(s); };
 function renderDetail(){
   $("balth").textContent="Stock sheet · "+(BASE.balDate||"");
   const g=groupStats(cur);

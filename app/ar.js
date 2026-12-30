@@ -29,6 +29,9 @@
       "نسبة التوريد = عدد الفلل اللي وصلت موادها ÷ عدد المباني. عدد فلل المجموعة بيتحسب على أقل صنف فيها: الكمية المستلمة ÷ كمية المبنى الواحد. الأصناف المكتوب عليها «Out of scope» مش محسوبة.",
     "Received = delivered to the warehouse. Issued = taken to site (auto from the progress map). In warehouse (calc) = Received − Issued. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed.":
       "المستلم = اللي وصل المستودع. المصروف = اللي اتركب في الموقع (تلقائي من خريطة التقدم). في المستودع (محسوب) = المستلم − المصروف. مواد في الموقع = في المستودع (محسوب) − رصيد كشف المستودع: يعني اللي خرج من المستودع ولسه مش محسوب مركّب.",
+    "\"+ extra (earlier stock)\" = the warehouse holds more than Received − Issued. The extra is stock left from an earlier project.":
+      "«+ زيادة (رصيد سابق)» = الموجود في المستودع أكتر من المستلم − المصروف. الزيادة دي رصيد باقي من مشروع سابق.",
+    "earlier stock": "رصيد سابق",
     "Item": "الصنف", "Qty / building": "الكمية / مبنى", "Total project": "إجمالي المشروع", "Received": "المستلم", "Issued": "المصروف",
     "In warehouse (calc)": "في المستودع (محسوب)", "Stock sheet": "كشف المستودع", "Material on site": "مواد في الموقع",
     "Villas supplied": "فلل وصلت موادها", "Supply %": "نسبة التوريد", "Notes": "ملاحظات",
@@ -58,6 +61,7 @@
     [/^Saved ✓ (.+)$/, (_, t) => `اتحفظ ✓ ${ltr(t)}`],
     [/^Building (\d+) is already placed in (.+)\. Swap them\?$/, (_, n, b) => `مبنى ${n} موجود في ${ltr(b)}. تبدّلهم؟`],
     [/^Could not read (\S+): (.+)$/, (_, f, e) => `تعذّرت قراءة ${ltr(f)}: ${ltr(e)}`],
+    [/^\+([\d,.]+) extra$/, (_, n) => `${ltr("+" + n)} زيادة`],
     [/^(\d+) items$/, (_, n) => `${n} صنف`],
     [/^\/ (\d+)$/, (_, n) => `من ${n}`],
     [/^\/ (\d+) · ([\d.]+%)$/, (_, n, p) => `من ${n} · ${p}`],
