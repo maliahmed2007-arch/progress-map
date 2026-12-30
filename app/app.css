@@ -87,3 +87,8 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(var(--na
 [dir=rtl] td.item { direction: ltr; text-align: right; }
 [dir=rtl] .app-x { float: left; }
 [dir=rtl] .gc { text-align: right; }
+#uPlan { margin-top: 14px; padding: 10px 12px; border: 1px solid #38bdf8; border-radius: 8px; background: #0f172a; font-size: 13px; max-height: 38vh; overflow-y: auto; }
+#uPlan p { margin: 0 0 6px; } #uPlan ul { margin: 2px 0 8px; padding-inline-start: 18px; }
+.app-up { max-height: calc(100dvh - 24px); overflow-y: auto; }
+.u-box { margin-top: 14px; padding: 12px 14px 14px; border: 1px solid #334155; border-radius: 12px; background: #172033; }
+.u-box h3 { margin: 0; font-size: 15px; } .u-box p { margin: 10px 0 0; } .u-box p:empty, #uMsg:empty { display: none; }

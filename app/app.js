@@ -34,7 +34,7 @@
     link("navHome", "index.html#home", "M4 11l8-7l8 7v9h-5v-6H9v6H4z", T("الرئيسية", "Home"))
     + link("navMap", "index.html#map", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", T("الخريطة", "Map"))
     + link("navMat", "materials.html", "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9", T("المستودع", "Warehouse"))
-    + `<button type="button" id="navUp" hidden>${icon("M12 16V4M7 9l5-5l5 5M4 16v4h16v-4")}${T("رفع اللوج", "Upload log")}</button>`
+    + `<button type="button" id="navUp" hidden>${icon("M12 16V4M7 9l5-5l5 5M4 16v4h16v-4")}${T("رفع", "Upload")}</button>`
     + `<button type="button" id="navInstall" hidden>${icon("M4 5h16v11H4zM9 20h6M12 8v5M9.5 10.5l2.5 2.5l2.5-2.5")}${T("تثبيت", "Install")}</button>`;
   const markNav = () => {
     const on = !isMap ? "navMat" : isHome() ? "navHome" : "navMap";
@@ -113,13 +113,15 @@
     fetch("materials.html").then(r => r.text()).then(h => {
       const base = JSON.parse(h.match(/const BASE = (\{.*\});/)[1]);
       const fixed = JSON.parse(h.match(/const GROUP_VILLAS ?= ?(\{.*?\});/)[1]);
-      const n = base.buildings; stockDate = base.balDate || "";
+      const n = base.buildings; 
       groups = [...new Set(base.items.map(i => i.cat))].map(cat => {
         const v = base.items.filter(i => i.cat === cat && +i.per > 0 && !/out of scope/i.test(i.note || ""))
           .map(i => Math.min(n, Math.floor((+i.recv || 0) / i.per)));
         return {cat, n, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0)};
       });
     }).catch(() => { failed = true; }).finally(() => { if (isHome()) draw(); });
+
+    fetch("stock.json").then(r => r.json()).then(s => { stockDate = s.date; if (isHome()) draw(); }).catch(() => {});
 
     const bar = (p, c) => `<i class="h-bar"><i style="width:${Math.min(100, p)}%;background:${c}"></i></i>`;
     function draw() {
@@ -167,31 +169,71 @@
   const stampOf = h => (h.match(/log of [^<]*generated [\d-]+ [\d:]+/) || [""])[0];
   const liveStamp = async () => stampOf(await (await fetch("index.html", {cache: "no-cache"})).text());
 
-  // Sheet names inside an .xlsx (zip) file; null when this browser cannot unpack it.
-  async function sheetNames(buf) {
+  // Text files inside an .xlsx (zip) whose name matches; null when this browser cannot unpack it.
+  async function unzip(buf, want) {
     if (typeof DecompressionStream === "undefined") return null;
-    const v = new DataView(buf), dec = new TextDecoder();
+    const v = new DataView(buf), dec = new TextDecoder(), out = {};
     let e = buf.byteLength - 22;
     while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
-    if (e < 0) return [];
+    if (e < 0) return out;
     let p = v.getUint32(e + 16, true);
     for (let i = v.getUint16(e + 10, true); i > 0; i--) {
       const nl = v.getUint16(p + 28, true), name = dec.decode(new Uint8Array(buf, p + 46, nl));
-      if (name === "xl/workbook.xml") {
+      if (want.test(name)) {
         const at = v.getUint32(p + 42, true), size = v.getUint32(p + 20, true);
         const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
         let body = new Blob([new Uint8Array(buf, from, size)]);
-        let stream;
         if (v.getUint16(p + 10, true) === 8) {
+          let stream;
           try { stream = new DecompressionStream("deflate-raw"); } catch (x) { return null; }
           body = await new Response(body.stream().pipeThrough(stream)).blob();
         }
-        const doc = new DOMParser().parseFromString(await body.text(), "text/xml");
-        return [...doc.getElementsByTagNameNS("*", "sheet")].map(s => s.getAttribute("name"));
+        out[name] = new DOMParser().parseFromString(await body.text(), "text/xml");
       }
       p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
     }
-    return [];
+    return out;
+  }
+  const tags = (n, t) => [...n.getElementsByTagNameNS("*", t)];
+  async function sheetNames(buf) {
+    const z = await unzip(buf, /^xl\/workbook\.xml$/);
+    return z && (z["xl/workbook.xml"] ? tags(z["xl/workbook.xml"], "sheet").map(s => s.getAttribute("name")) : []);
+  }
+
+  /* Warehouse balance sheet: columns "رقم الصنف", "اسم الصنف", "الكمية المتوفرة". Returns null if it is not that sheet. */
+  async function readStock(buf) {
+    const z = await unzip(buf, /^xl\/(sharedStrings|worksheets\/[^/]+)\.xml$/);
+    if (!z) throw Error(T("المتصفح ده قديم ومش بيقدر يقرا الشيت، حدّثه أو استخدم متصفح تاني", "This browser is too old to read the sheet. Update it or use another one"));
+    const text = n => tags(n, "t").filter(t => t.parentNode.localName !== "rPh").map(t => t.textContent).join("");
+    const shared = z["xl/sharedStrings.xml"] ? tags(z["xl/sharedStrings.xml"], "si").map(text) : [];
+    const tidy = s => String(s).replace(/\s+/g, " ").trim();
+    for (const name of Object.keys(z).filter(n => n.includes("worksheets/"))) {
+      const rows = tags(z[name], "row").map(r => {
+        const o = {};
+        tags(r, "c").forEach(c => {
+          const type = c.getAttribute("t"), val = tags(c, "v")[0];
+          const s = type === "inlineStr" ? text(c) : !val ? "" : type === "s" ? shared[+val.textContent] || "" : val.textContent;
+          if (s !== "") o[(c.getAttribute("r") || "").replace(/\d+/g, "")] = tidy(s);
+        });
+        return o;
+      });
+      const col = (r, label) => Object.keys(r).find(k => r[k] === label);
+      const at = rows.findIndex(r => col(r, "رقم الصنف") && col(r, "الكمية المتوفرة"));
+      if (at < 0) continue;
+      const code = col(rows[at], "رقم الصنف"), qty = col(rows[at], "الكمية المتوفرة"), label = col(rows[at], "اسم الصنف");
+      const stock = {}, seen = new Set(); let sum = 0, total = null;
+      for (const r of rows.slice(at + 1)) {
+        if (/^\d{6,}$/.test(r[code] || "")) {
+          const q = Number(r[qty] || 0), id = [r[code], r[label], q].join("|");
+          if (!(q >= 0)) throw Error(T(`كمية مش مفهومة في الشيت: صنف ${r[code]}`, `Unreadable quantity in the sheet: item ${r[code]}`));
+          if (seen.has(id)) continue; // the report prints some lines twice; its own total counts them once
+          seen.add(id); sum += q;
+          stock[r[code]] = {name: r[label] || "", qty: (stock[r[code]] ? stock[r[code]].qty : 0) + q};
+        } else if (Object.values(r).some(x => /^عدد الاصناف/.test(x)) && r[qty] !== undefined) total = Number(r[qty]);
+      }
+      return {stock, sum, total};
+    }
+    return null;
   }
   const base64 = buf => new Promise((ok, no) => {
     const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(new Blob([buf]));
@@ -206,8 +248,13 @@
   const dlg = document.createElement("dialog");
   dlg.className = "app-up"; dlg.dir = ar ? "rtl" : "ltr";
   dlg.innerHTML = `<form method="dialog"><h2 id="uTitle"></h2><button class="u-x" aria-label="${T("إغلاق", "Close")}">✕</button></form>
-    <div id="uForm"><label>${T("ملف اللوج (.xlsx)", "Log file (.xlsx)")}<input type="file" id="uFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
-    <label>${T("تاريخ اللوج", "Log date")}<input type="date" id="uDate"></label></div>
+    <div id="uForm">${[["log", T("لوج البروجرس (RFIs)", "Progress log (RFIs)")], ["stock", T("رصيد المستودع", "Warehouse stock")]].map(([k, title]) => `
+      <section class="u-box"><h3>${title}</h3>
+        <label>${T("الملف (.xlsx)", "File (.xlsx)")}<input type="file" id="${k}File" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+        <label>${T("تاريخ الملف", "File date")}<input type="date" id="${k}Date"></label>
+        ${k === "stock" ? `<div id="uPlan" hidden></div>` : ""}
+        <button type="button" class="u-go" id="${k}Go">${T("رفع", "Upload")}</button>
+        <p id="${k}Msg" role="status"></p></section>`).join("")}</div>
     <div id="uKeyBox"><label>${T("مفتاح GitHub (مرة واحدة بس)", "GitHub key (once only)")}<input type="password" id="uKey" autocomplete="off" placeholder="github_pat_…"></label>
       <details><summary>${T("أجيب المفتاح منين؟", "Where do I get the key?")}</summary><ol>
         <li>${T("افتح", "Open")} <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">${T("صفحة إنشاء المفتاح", "the token page")}</a></li>
@@ -215,18 +262,21 @@
         <li>Permissions: <b>Contents</b> = <b>Read and write</b></li>
         <li>${T("اضغط Generate token وانسخه هنا", "Press Generate token and paste it here")}</li></ol>
         <p>${T("المفتاح بيتحفظ على الجهاز ده بس. ماتبعتوش لحد.", "The key is kept on this device only. Do not share it.")}</p></details></div>
-    <button type="button" class="u-go" id="uGo"></button>
+    <button type="button" class="u-go" id="uGo">${T("دخول", "Sign in")}</button>
     <p id="uMsg" role="status"></p>
-    <p class="u-alt" id="uAlt"><a target="_blank" rel="noopener" href="https://github.com/${REPO}/upload/${BRANCH}/log">${T("أو ارفعه من موقع GitHub من غير مفتاح", "Or upload on GitHub without a key")}</a>
+    <p class="u-alt" id="uAlt"><a target="_blank" rel="noopener" href="https://github.com/${REPO}/upload/${BRANCH}/log">${T("أو ارفع اللوج من موقع GitHub من غير مفتاح", "Or upload the log on GitHub without a key")}</a>
       <button type="button" id="uForget">${T("مسح المفتاح من الجهاز", "Remove the key")}</button></p>`;
   document.body.append(dlg);
   const $ = id => document.getElementById(id);
-  const say = (t, bad) => { $("uMsg").textContent = t; $("uMsg").className = bad ? "bad" : ""; };
+  let pending = null; // warehouse balances waiting for confirmation
+  const sayIn = id => (t, bad) => { $(id).textContent = t; $(id).className = bad ? "bad" : ""; };
+  const say = sayIn("uMsg"), LOG = {k: "log", say: sayIn("logMsg")}, STOCK = {k: "stock", say: sayIn("stockMsg")};
   const keyUi = () => { const has = !!store.get(TOKEN); 
-    $("uKeyBox").hidden = has; $("uForm").hidden = $("uAlt").hidden = $("navUp").hidden = !has;
-    $("uTitle").textContent = has ? T("رفع لوج الـ RFIs", "Upload the RFI log") : T("دخول صاحب المشروع", "Owner sign-in");
-    $("uGo").textContent = has ? T("رفع", "Upload") : T("دخول", "Sign in"); };
-  const openUp = $("navUp").onclick = () => { keyUi(); if (!$("uGo").disabled) { say(""); if (!$("uDate").value) $("uDate").value = today(); } dlg.showModal(); };
+    $("uKeyBox").hidden = $("uGo").hidden = has; $("uForm").hidden = $("uAlt").hidden = $("navUp").hidden = !has;
+    $("uTitle").textContent = has ? T("رفع الملفات", "Upload files") : T("دخول صاحب المشروع", "Owner sign-in"); };
+  const openUp = $("navUp").onclick = () => { keyUi(); say("");
+    [LOG, STOCK].forEach(b => { if (!$(b.k + "Go").disabled && !pending) b.say(""); if (!$(b.k + "Date").value) $(b.k + "Date").value = today(); });
+    dlg.showModal(); };
   $("uForget").onclick = () => { try { localStorage.removeItem(TOKEN); } catch (e) {} say(""); keyUi(); dlg.close(); };
   keyUi();
   let taps = [];
@@ -244,63 +294,131 @@
       if (!r.ok) throw Error("GitHub: " + r.status);
       if ((await r.json()).login !== REPO.split("/")[0]) throw Error(T("الحساب ده مش صاحب المشروع", "This account is not the project owner"));
       store.set(TOKEN, key); $("uKey").value = ""; keyUi();
-      say(T("أهلًا، تقدر ترفع اللوج دلوقتي", "Signed in. You can upload the log now"));
+      say(T("أهلًا، تقدر ترفع دلوقتي", "Signed in. You can upload now"));
     } catch (e) {
       say(e instanceof TypeError ? T("مشكلة في الاتصال، جرّب تاني", "Connection problem, try again") : e.message, true);
     } finally { $("uGo").disabled = false; }
   }
-  $("uFile").onchange = () => {
-    const f = $("uFile").files[0], m = f && f.name.match(/(\d{2})-(\d{2})-(\d{4})/);
-    if (m) $("uDate").value = `${m[3]}-${m[2]}-${m[1]}`;
-  };
-  $("uGo").onclick = async () => {
-    const key = store.get(TOKEN);
-    if (!key) return signIn();
-    const f = $("uFile").files[0], day = $("uDate").value;
-    if (!f) return say(T("اختار ملف اللوج الأول", "Choose the log file first"), true);
-    if (!day) return say(T("اختار تاريخ اللوج", "Choose the log date"), true);
-    if (day > today()) return say(T("تاريخ اللوج في المستقبل، راجعه", "The log date is in the future"), true);
-    $("uGo").disabled = true;
-    try {
-      say(T("بفحص الملف…", "Checking the file…"));
-      const buf = await f.arrayBuffer();
-      const names = await sheetNames(buf).catch(() => []);
-      if (names && !names.includes("WIR-RFIs Log")) throw Error(T("ده مش ملف اللوج: مفيهوش شيت «WIR-RFIs Log»", "This is not the log: it has no \u201cWIR-RFIs Log\u201d sheet"));
-      const before = await liveStamp().catch(() => "");
-      const live = before.match(/log of (\d{2})-(\d{2})-(\d{4})/);
-      if (live && day < `${live[3]}-${live[2]}-${live[1]}`) throw Error(T(`الصفحة عليها لوج أحدث (${live[1]}/${live[2]}/${live[3]}). راجع التاريخ أو الملف.`, `The page already has a newer log (${live[1]}/${live[2]}/${live[3]}). Check the date or the file.`));
-      say(T("برفع اللوج…", "Uploading…"));
-      const [y, mo, d] = day.split("-"), name = `RFI_Master_Log_-_MK31_${d}-${mo}-${y}.xlsx`;
-      const url = `https://api.github.com/repos/${REPO}/contents/log/${name}`;
-      const headers = {Authorization: "Bearer " + key, Accept: "application/vnd.github+json"};
-      const old = await fetch(`${url}?ref=${BRANCH}`, {headers, cache: "no-store"});
-      if (old.status === 401) { try { localStorage.removeItem(TOKEN); } catch (e) {} keyUi(); throw Error(T("المفتاح غلط أو انتهت مدته", "The key is wrong or has expired")); }
-      if (!old.ok && old.status !== 404) throw Error("GitHub: " + old.status);
-      const body = {message: `Upload RFI log ${d}-${mo}-${y}`, branch: BRANCH, content: await base64(buf)};
-      if (old.ok) {
-        body.sha = (await old.json()).sha;
-        if (body.sha === await gitId(buf)) throw Error(T("نفس الملف ده مرفوع قبل كده، مفيش حاجة جديدة", "This exact file is already uploaded"));
+  [LOG, STOCK].forEach(b => {
+    const fresh = () => { if (b === STOCK) clearPending(); b.say(""); };
+    $(b.k + "Date").onchange = fresh;
+    $(b.k + "File").onchange = () => {
+      fresh();
+      const f = $(b.k + "File").files[0], m = f && f.name.match(/(\d{2})-(\d{2})-(\d{4})/);
+      if (m) $(b.k + "Date").value = `${m[3]}-${m[2]}-${m[1]}`;
+    };
+  });
+  // Puts one file in the repository; false when the same file is already there.
+  async function push(path, buf, message, key) {
+    const url = `https://api.github.com/repos/${REPO}/contents/${path}`;
+    const headers = {Authorization: "Bearer " + key, Accept: "application/vnd.github+json"};
+    const old = await fetch(`${url}?ref=${BRANCH}`, {headers, cache: "no-store"});
+    if (old.status === 401) { try { localStorage.removeItem(TOKEN); } catch (e) {} keyUi(); throw Error(T("المفتاح غلط أو انتهت مدته", "The key is wrong or has expired")); }
+    if (!old.ok && old.status !== 404) throw Error("GitHub: " + old.status);
+    const body = {message, branch: BRANCH, content: await base64(buf)};
+    if (old.ok) {
+      body.sha = (await old.json()).sha;
+      if (body.sha === await gitId(buf)) return false;
+    }
+    const put = await fetch(url, {method: "PUT", headers, body: JSON.stringify(body)});
+    if (put.status === 403 || put.status === 404) throw Error(T("المفتاح مالوش صلاحية كتابة على progress-map", "The key cannot write to progress-map"));
+    if (put.status === 409) throw Error(T("المستودع بيتحدّث دلوقتي، جرّب تاني بعد دقيقة", "The repository is being updated, try again in a minute"));
+    if (!put.ok) throw Error("GitHub: " + put.status);
+    return true;
+  }
+  // Waits until check() says the new data is on the page.
+  async function waitLive(check, news, say) {
+    say(T("اترفع ✓ الصفحة بتتحدّث، بتاخد كام دقيقة…", "Uploaded ✓ The page is being rebuilt, this takes a few minutes…"));
+    for (let i = 0; i < 32; i++) {
+      await new Promise(r => setTimeout(r, 15000));
+      if (await check().catch(() => false)) {
+        say(T("الصفحة اتحدّثت ✓", "The page is up to date ✓"));
+        return message(news, T("تحديث", "Refresh"), () => location.reload());
       }
-      const put = await fetch(url, {method: "PUT", headers, body: JSON.stringify(body)});
-      if (put.status === 403 || put.status === 404) throw Error(T("المفتاح مالوش صلاحية كتابة على progress-map", "The key cannot write to progress-map"));
-      if (put.status === 409) throw Error(T("المستودع بيتحدّث دلوقتي، جرّب تاني بعد دقيقة", "The repository is being updated, try again in a minute"));
-      if (!put.ok) throw Error("GitHub: " + put.status);
-      $("uFile").value = "";
-      say(T("اترفع ✓ الصفحة بتتحدّث، بتاخد كام دقيقة…", "Uploaded ✓ The page is being rebuilt, this takes a few minutes…"));
-      for (let i = 0; i < 32; i++) {
-        await new Promise(r => setTimeout(r, 15000));
-        const now = await liveStamp().catch(() => "");
-        if (now && before && now !== before) {
-          say(T("الصفحة اتحدّثت ✓", "The page is up to date ✓"));
-          message(T("اللوج الجديد ظهر", "The new log is live"), T("تحديث", "Refresh"), () => location.reload());
-          return;
-        }
-      }
-      say(T("اللوج اترفع، بس الصفحة لسه ماتحدّثتش. راجع تبويب Actions في GitHub.", "The log is uploaded but the page has not changed yet. Check the Actions tab on GitHub."), true);
-    } catch (e) {
-      say(e instanceof TypeError ? T("مشكلة في الاتصال، جرّب تاني", "Connection problem, try again") : e.message, true);
-    } finally { $("uGo").disabled = false; }
-  };
+    }
+    say(T("الملف اترفع، بس الصفحة لسه ماتحدّثتش. راجع تبويب Actions في GitHub.", "The file is uploaded but the page has not changed yet. Check the Actions tab on GitHub."), true);
+  }
+  const SAME = () => Error(T("نفس الملف ده مرفوع قبل كده، مفيش حاجة جديدة", "This exact file is already uploaded"));
+  const newer = d => Error(T(`الصفحة عليها ملف أحدث (${d}). راجع التاريخ أو الملف.`, `The page already has a newer file (${d}). Check the date or the file.`));
+  const iso = dmy => dmy.split("-").reverse().join("-");
+
+  async function sendLog(buf, day, key) {
+    const say = LOG.say;
+    const before = await liveStamp().catch(() => "");
+    const live = before.match(/log of (\d{2}-\d{2}-\d{4})/);
+    if (live && day < iso(live[1])) throw newer(live[1]);
+    say(T("برفع اللوج…", "Uploading…"));
+    const d = iso(day);
+    if (!await push(`log/RFI_Master_Log_-_MK31_${d}.xlsx`, buf, `Upload RFI log ${d}`, key)) throw SAME();
+    $("logFile").value = "";
+    await waitLive(async () => { const now = await liveStamp(); return now && before && now !== before; }, T("اللوج الجديد ظهر", "The new log is live"), say);
+  }
+
+  /* Warehouse sheet: read on this device, shown for checking, then only our balances are uploaded as stock.json. */
+  const clearPending = () => { pending = null; $("uPlan").hidden = true; $("uPlan").textContent = ""; $("stockGo").textContent = T("رفع", "Upload"); };
+  const liveStock = async () => { const r = await fetch("stock.json", {cache: "no-cache"}); if (!r.ok) throw Error("stock.json: " + r.status); return r.json(); };
+  async function previewStock(buf, day) {
+    const say = STOCK.say;
+    const read = await readStock(buf);
+    if (!read) throw Error(T("ده مش شيت رصيد المستودع. لو ده اللوج، ارفعه من خانة لوج البروجرس.", "This is not the warehouse stock sheet. If it is the RFI log, use the progress log box."));
+    const map = await (await fetch("app/stock-map.json", {cache: "no-cache"})).json(), old = await liveStock();
+    if (day < iso(old.date)) throw newer(old.date);
+    const {stock, sum, total} = read, bal = {}, missing = [], up = []; let changed = 0;
+    Object.keys(map.items).forEach(item => {
+      const codes = map.items[item], lost = codes.filter(c => !stock[c]);
+      bal[item] = codes.reduce((a, c) => a + (stock[c] ? stock[c].qty : 0), 0);
+      if (lost.length) missing.push(`${item} (${lost.join(", ")})`);
+      if (bal[item] !== old.bal[item]) changed++;
+      if (bal[item] > old.bal[item]) up.push(`${item}: ${old.bal[item]} → ${bal[item]}`);
+    });
+    if (missing.length > Object.keys(map.items).length / 2) throw Error(T("الشيت ده مفيهوش أغلب أصنافنا، راجع إنه شيت الكهرباء كامل", "Most of our items are not in this sheet. Check that it is the full electrical sheet"));
+    const known = new Set([...Object.values(map.items).flat(), ...map.ignore]);
+    const fresh = Object.keys(stock).filter(c => !known.has(c)).map(c => `${c} · ${stock[c].name} (${stock[c].qty})`);
+    const box = $("uPlan"); box.textContent = "";
+    const add = (tag, t, bad) => { const x = document.createElement(tag); x.textContent = t; if (bad) x.className = "bad"; box.append(x); return x; };
+    const list = (title, a, bad) => { if (!a.length) return; add("b", title, bad); const u = add("ul", ""); a.forEach(t => { const li = document.createElement("li"); li.dir = "auto"; li.textContent = t; u.append(li); }); };
+    add("p", T(`شيت رصيد المستودع: ${changed} صنف رصيده اتغيّر من ${Object.keys(bal).length}. تاريخ الرصيد ${iso(day)}.`, `Warehouse sheet: ${changed} of ${Object.keys(bal).length} balances changed. Sheet date ${iso(day)}.`));
+    if (total !== null && Math.abs(total - sum) > 0.01) add("p", T(`مجموع الأصناف ${sum} مختلف عن الإجمالي المكتوب في الشيت ${total}. راجع الشيت.`, `Items add up to ${sum} but the sheet total says ${total}. Check the sheet.`), true);
+    list(T("مش موجود في الشيت، وهيتحسب 0:", "Not in the sheet, will count as 0:"), missing, true);
+    list(T("أصناف جديدة مش محسوبة (ابعتها لـ Claude لو تبعنا):", "New items, not counted (tell Claude if they are ours):"), fresh, true);
+    list(T("رصيدها زاد:", "Balance went up:"), up);
+    pending = {date: iso(day), bal}; box.hidden = false; say("");
+    $("stockGo").textContent = T("تأكيد ورفع الرصيد", "Confirm and upload");
+  }
+  async function sendStock(p, key) {
+    const say = STOCK.say;
+    say(T("برفع الرصيد…", "Uploading…"));
+    const text = JSON.stringify(p, null, 1) + "\n";
+    if (!await push("stock.json", new TextEncoder().encode(text).buffer, `Update warehouse stock ${p.date}`, key)) throw SAME();
+    $("stockFile").value = "";
+    await waitLive(async () => JSON.stringify(await liveStock()) === JSON.stringify(p), T("رصيد المستودع اتحدّث", "The warehouse stock is updated"), say);
+  }
+  $("uGo").onclick = signIn;
+  $("uKey").onkeydown = e => { if (e.key === "Enter") signIn(); };
+  const run = (b, work) => { $(b.k + "Go").onclick = async () => {
+    const say = b.say, key = store.get(TOKEN), f = $(b.k + "File").files[0], day = $(b.k + "Date").value;
+    if (!key) return keyUi();
+    if (!f) return say(T("اختار الملف الأول", "Choose the file first"), true);
+    if (!day) return say(T("اختار تاريخ الملف", "Choose the file date"), true);
+    if (day > today()) return say(T("تاريخ الملف في المستقبل، راجعه", "The file date is in the future"), true);
+    $(b.k + "Go").disabled = true;
+    try { await work(f, day, key); } catch (e) {
+      const t = e instanceof TypeError ? T("مشكلة في الاتصال، جرّب تاني", "Connection problem, try again") : e.message;
+      say(t, true); if (!store.get(TOKEN)) sayIn("uMsg")(t, true); // the key was refused: the sign-in is showing now
+    } finally { $(b.k + "Go").disabled = false; }
+  }; };
+  run(LOG, async (f, day, key) => {
+    LOG.say(T("بفحص الملف…", "Checking the file…"));
+    const buf = await f.arrayBuffer(), names = await sheetNames(buf).catch(() => []);
+    if (names && !names.includes("WIR-RFIs Log")) throw Error(T("ده مش ملف اللوج: مفيهوش شيت «WIR-RFIs Log». لو ده رصيد المستودع، ارفعه من الخانة التانية.",
+      "This is not the log: it has no \u201cWIR-RFIs Log\u201d sheet. If it is the warehouse stock, use the other box."));
+    await sendLog(buf, day, key);
+  });
+  run(STOCK, async (f, day, key) => {
+    if (pending) { const p = pending; clearPending(); return sendStock(p, key); }
+    STOCK.say(T("بفحص الملف…", "Checking the file…"));
+    await previewStock(await f.arrayBuffer(), day);
+  });
 
   /* ---- offline bar ---- */
   const off = document.createElement("div");
