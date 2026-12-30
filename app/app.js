@@ -1,8 +1,8 @@
 // App shell: bottom navigation, villa search, bottom sheet, install, offline and update notices.
 (function () {
   const isMap = !!document.getElementById("map");
-  let ar = true;
-  try { ar = localStorage.getItem("progress_lang") !== "en"; } catch (e) {}
+  let ar = false;
+  try { ar = localStorage.getItem("progress_lang") === "ar"; } catch (e) {}
   const T = (a, e) => ar ? a : e;
   const store = {
     get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },

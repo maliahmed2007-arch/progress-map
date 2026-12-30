@@ -1,7 +1,7 @@
 // Arabic interface: translates the fixed English text of index.html and materials.html on screen.
 // Item names, notes and RFI numbers come from the logs and stay as written. Loaded after app.js.
 (function () {
-  try { if (localStorage.getItem("progress_lang") === "en") return; } catch (e) {}
+  try { if (localStorage.getItem("progress_lang") !== "ar") return; } catch (e) { return; }
   const ltr = s => "\u2066" + s + "\u2069"; // keeps dates and ranges in reading order inside Arabic text
   const STAGE = {
     "Not started": "لم يبدأ", "1st Fix": "المرحلة الأولى", "2nd Fix": "المرحلة الثانية", "3rd Fix": "المرحلة الثالثة",
@@ -24,7 +24,7 @@
     // materials.html
     "Waly Al Ahd Project - Materials Status": "مشروع ولي العهد - حالة المواد",
     "Supply status of each material group. Select a group for the full item list.": "حالة توريد كل مجموعة مواد. اختار مجموعة عشان تشوف كل أصنافها.",
-    "Buildings · عدد المباني": "عدد المباني", "Export CSV": "تصدير CSV", "← All groups": "→ كل المجموعات",
+    "Buildings": "عدد المباني", "Export CSV": "تصدير CSV", "← All groups": "→ كل المجموعات",
     "Supply % = villas supplied ÷ number of buildings. A group's villas supplied follows its weakest item: received quantity ÷ quantity per building, rounded down. Items marked \"Out of scope\" are not counted.":
       "نسبة التوريد = عدد الفلل اللي وصلت موادها ÷ عدد المباني. عدد فلل المجموعة بيتحسب على أقل صنف فيها: الكمية المستلمة ÷ كمية المبنى الواحد. الأصناف المكتوب عليها «Out of scope» مش محسوبة.",
     "Received = delivered to the warehouse. Issued = taken to site (auto from the progress map). In warehouse (calc) = Received − Issued. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed.":

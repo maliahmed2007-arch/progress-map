@@ -124,7 +124,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ولي العهد">
+<meta name="apple-mobile-web-app-title" content="Wali Ahd">
 <link rel="apple-touch-icon" href="app/apple-touch-icon.png">
 <link rel="icon" href="app/icon-192.png">
 <link rel="stylesheet" href="app/app.css">
@@ -462,7 +462,7 @@ const TASK_W = {}, TASK_GROUP = {};
 TASK_GROUPS.forEach(g=>g.tasks.forEach(n=>{ TASK_W[n] = g.pct / g.tasks.length; TASK_GROUP[n] = g.name; }));
 const DISPLAY_NAME = {"Cable": "Main Cable"};
 const AR_NAME = {"Conduits PC":"مواسير تحت طبقة الخرسانة","Earth Raft":"تأسيس نظام التأريض بالخرسانة","Wall GF":"جدار الدور الأرضي","Slab GF":"سقف الدور الأرضي","Wall FF":"جدار الدور الأول","Slab FF":"سقف الدور الأول","Wall RF":"جدار الروف","Wiring":"تمديد أسلاك الباور والإنارة","TV Wiring":"تمديد أسلاك الدش","Cable":"تمديد الكابلات الرئيسية","Termination Panel":"تركيب وتوصيل لوحات الكهرباء","3rd Fix":"تركيب مواد التشطيبات","T&C":"اختبارات نهائية","Desnagging":"إصلاح العيوب"};
-let LANG_AR = true; try { LANG_AR = localStorage.getItem("progress_lang") !== "en"; } catch(e){}
+let LANG_AR = false; try { LANG_AR = localStorage.getItem("progress_lang") === "ar"; } catch(e){}
 function tn(n){ return (LANG_AR && AR_NAME[n]) || DISPLAY_NAME[n] || n; }
 function fmtPct(x){ return String(Math.round(x * 10) / 10); }
 function groupOfName(n){ return TASK_GROUP[n] || "Snagging"; }

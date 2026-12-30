@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "Wali Ahd — Progress",
-  "short_name": "ولي العهد",
+  "short_name": "Wali Ahd",
   "description": "Electrical progress and warehouse status, Wali Ahd project",
   "start_url": "./index.html#home",
   "scope": "./",
