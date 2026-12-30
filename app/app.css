@@ -9,6 +9,7 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(var(--na
            justify-content: center; gap: 3px; background: none; border: 0; border-radius: 0; padding: 0;
            font: 600 12px system-ui, sans-serif; color: #94a3b8; text-decoration: none; cursor: pointer;
            -webkit-tap-highlight-color: transparent; }
+.app-nav [hidden] { display: none; }
 .app-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8;
            stroke-linecap: round; stroke-linejoin: round; }
 .app-nav [aria-current] { color: #38bdf8; }

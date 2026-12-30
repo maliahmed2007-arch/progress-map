@@ -34,7 +34,8 @@
     link("navHome", "index.html#home", "M4 11l8-7l8 7v9h-5v-6H9v6H4z", T("الرئيسية", "Home"))
     + link("navMap", "index.html#map", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", T("الخريطة", "Map"))
     + link("navMat", "materials.html", "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9", T("المستودع", "Warehouse"))
-    + `<button type="button" id="navUp">${icon("M12 16V4M7 9l5-5l5 5M4 16v4h16v-4")}${T("رفع اللوج", "Upload log")}</button>`;
+    + `<button type="button" id="navUp">${icon("M12 16V4M7 9l5-5l5 5M4 16v4h16v-4")}${T("رفع اللوج", "Upload log")}</button>`
+    + `<button type="button" id="navInstall" hidden>${icon("M4 5h16v11H4zM9 20h6M12 8v5M9.5 10.5l2.5 2.5l2.5-2.5")}${T("تثبيت", "Install")}</button>`;
   const markNav = () => {
     const on = !isMap ? "navMat" : isHome() ? "navHome" : "navMap";
     nav.querySelectorAll("a").forEach(x => x.id === on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
@@ -296,13 +297,17 @@
   /* ---- install ---- */
   const KEY = "wali_app_install_hint";
   const dismissed = () => store.set(KEY, "1");
-  if (!standalone && !store.get(KEY)) {
-    if (ios) message(T("لتثبيت التطبيق: افتح الصفحة في Safari، اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»",
+  if (!standalone) {
+    if (ios && !store.get(KEY)) message(T("لتثبيت التطبيق: افتح الصفحة في Safari، اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»",
                        "To install: open in Safari, tap Share, then Add to Home Screen"), null, null, dismissed);
     addEventListener("beforeinstallprompt", e => {
       e.preventDefault();
-      message(T("ثبّت التطبيق على جهازك", "Install this app"), T("تثبيت", "Install"), () => e.prompt(), dismissed);
+      const button = document.getElementById("navInstall"); // stays available after the message is closed
+      const install = () => { button.hidden = true; document.querySelectorAll(".app-msg").forEach(x => x.remove()); e.prompt(); };
+      button.hidden = false; button.onclick = install;
+      if (!store.get(KEY)) message(T("ثبّت التطبيق على جهازك", "Install this app"), T("تثبيت", "Install"), install, dismissed);
     });
+    addEventListener("appinstalled", () => { document.getElementById("navInstall").hidden = true; });
   }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
