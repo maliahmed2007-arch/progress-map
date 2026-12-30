@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <title>Waly Al Ahd Project - Materials Status</title>
 <style>
   :root { --bg:#0a101d; --panel:#111a2d; --panel2:#16213a; --line:#243252; --fg:#e8edf8; --muted:#8c9bbd; --ok:#2ecc71; --bad:#ff5a5f; --field:#0d1526; }
@@ -60,6 +60,15 @@
   @media (max-width:640px){ .hero .stats { grid-template-columns:1fr 1fr; } .hero { grid-template-columns:1fr; justify-items:center; text-align:center; padding:18px; } }
   input.auto { color:#4aa8ff; font-style:italic; }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ولي العهد">
+<link rel="apple-touch-icon" href="app/apple-touch-icon.png">
+<link rel="icon" href="app/icon-192.png">
+<link rel="stylesheet" href="app/app.css">
 </head>
 <body>
 <div class="page">
@@ -210,5 +219,6 @@ fetch("index.html?x="+Date.now()).then(r=>r.text()).then(h=>{
   show();
 }).catch(()=>{});
 </script>
+<script src="app/app.js"></script>
 </body>
 </html>

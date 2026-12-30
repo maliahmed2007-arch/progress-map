@@ -1,0 +1,290 @@
+// App shell: bottom navigation, villa search, bottom sheet, install, offline and update notices.
+(function () {
+  const isMap = !!document.getElementById("map");
+  let ar = true;
+  try { ar = localStorage.getItem("progress_lang") !== "en"; } catch (e) {}
+  const T = (a, e) => ar ? a : e;
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+  /* ---- messages ---- */
+  function message(text, action, onAction, onClose) {
+    document.querySelectorAll(".app-msg").forEach(x => x.remove());
+    const m = document.createElement("div");
+    m.className = "app-msg"; m.dir = ar ? "rtl" : "ltr"; m.setAttribute("role", "status");
+    const s = document.createElement("span"); s.textContent = text; m.append(s);
+    const btn = (label, fn) => { const b = document.createElement("button"); b.textContent = label;
+      b.onclick = () => { m.remove(); if (fn) fn(); }; m.append(b); return b; };
+    if (action) btn(action, onAction);
+    btn("✕", onClose).setAttribute("aria-label", T("إغلاق", "Close"));
+    document.body.append(m);
+  }
+
+  /* ---- navigation ---- */
+  const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const nav = document.createElement("nav");
+  nav.className = "app-nav"; nav.dir = ar ? "rtl" : "ltr";
+  const isHome = () => isMap && location.hash === "#home";
+  const link = (id, href, d, label) => `<a id="${id}" href="${href}">${icon(d)}${label}</a>`;
+  nav.innerHTML =
+    link("navHome", "index.html#home", "M4 11l8-7l8 7v9h-5v-6H9v6H4z", T("الرئيسية", "Home"))
+    + link("navMap", "index.html#map", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", T("الخريطة", "Map"))
+    + link("navMat", "materials.html", "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9", T("المستودع", "Warehouse"))
+    + `<button type="button" id="navUp">${icon("M12 16V4M7 9l5-5l5 5M4 16v4h16v-4")}${T("رفع اللوج", "Upload log")}</button>`;
+  const markNav = () => {
+    const on = !isMap ? "navMat" : isHome() ? "navHome" : "navMap";
+    nav.querySelectorAll("a").forEach(x => x.id === on ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
+  };
+  markNav();
+  document.body.append(nav);
+
+  /* ---- map page: bottom sheet + search ---- */
+  if (isMap) {
+    document.body.classList.add("app-map");
+    const panel = document.getElementById("panel");
+    const closeSheet = () => document.body.classList.remove("sheet");
+    const openSheet = () => {
+      if (!panel.querySelector(".app-x")) {
+        const x = document.createElement("button");
+        x.className = "app-x"; x.textContent = "✕"; x.setAttribute("aria-label", T("إغلاق", "Close"));
+        x.onclick = closeSheet; panel.prepend(x);
+      }
+      document.body.classList.add("sheet");
+    };
+    const show = window.showDetails;
+    let last = null;
+    window.showDetails = slot => {
+      const top = slot.b === last ? panel.scrollTop : 0;
+      show(slot); openSheet(); panel.scrollTop = top; last = slot.b;
+    };
+    if (selected) openSheet();
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+    const find = document.createElement("button");
+    find.className = "btn"; find.id = "appFind"; find.textContent = T("بحث عن فيلا", "Find villa");
+    document.getElementById("langBtn").before(find);
+    find.onclick = () => {
+      const v = prompt(T("رقم الفيلا (1 - 126)", "Villa number (1 - 126)"));
+      if (v === null) return;
+      const n = parseInt(v.replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)), 10);
+      if (!DATA[n]) { message(T("اكتب رقم من 1 إلى 126", "Enter a number from 1 to 126")); return; }
+      selected = n; renderMap(); window.showDetails({b: n});
+      const tile = document.querySelector(`#map .tile[data-b="${n}"]`);
+      if (tile) tile.scrollIntoView({block: "center", inline: "center"});
+    };
+
+    // Inside an installed app a plain download is awkward: offer the share sheet (Save to Files, WhatsApp...).
+    if (standalone && navigator.canShare) {
+      const plain = window.downloadTaskEdits;
+      window.downloadTaskEdits = () => {
+        const body = JSON.stringify({map: TASK_EDIT_MAP, updated: new Date().toISOString(), edits: EDITS}, null, 2);
+        const file = new File([body], TASK_EDITS_FILE, {type: "application/json"});
+        if (!navigator.canShare({files: [file]})) return plain();
+        navigator.share({files: [file]}).catch(e => { if (e.name !== "AbortError") plain(); });
+      };
+      document.getElementById("taskEditDlBtn").onclick = () => window.downloadTaskEdits();
+    }
+  }
+
+  /* ---- home: progress + warehouse together ---- */
+  if (isMap) {
+    const home = document.createElement("main");
+    home.id = "appHome"; home.dir = ar ? "rtl" : "ltr";
+    document.querySelector(".wrap").before(home);
+    // Which approved task shows that a group's material is installed (same links as materials.html).
+    const INSTALLED = {"Lighting fixtures": "3rd Fix", "Wiring devices": "3rd Fix Sockets", "Conduits & fittings": "Wall RF",
+                       "Back boxes": "Wall RF", "Panel boards": "Termination Panel", "Earthing": "T&C"};
+    const NAMES = {"Lighting fixtures": "وحدات الإنارة", "Wiring devices": "مفاتيح وبرايز", "Conduits & fittings": "مواسير ولوازمها",
+                   "Back boxes": "علب خلفية", "Cables & wires": "كابلات وأسلاك", "Earthing": "تأريض", "Panel boards": "لوحات كهرباء"};
+    const doneIn = t => Object.values(DATA).filter(d => (d.extra && t in d.extra) ? d.extra[t] : d.tasks.some(x => x.name === t && x.t)).length;
+    let groups = null, stockDate = "", failed = false;
+    fetch("materials.html").then(r => r.text()).then(h => {
+      const base = JSON.parse(h.match(/const BASE = (\{.*\});/)[1]);
+      const fixed = JSON.parse(h.match(/const GROUP_VILLAS ?= ?(\{.*?\});/)[1]);
+      const n = base.buildings; stockDate = base.balDate || "";
+      groups = [...new Set(base.items.map(i => i.cat))].map(cat => {
+        const v = base.items.filter(i => i.cat === cat && +i.per > 0 && !/out of scope/i.test(i.note || ""))
+          .map(i => Math.min(n, Math.floor((+i.recv || 0) / i.per)));
+        return {cat, n, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0)};
+      });
+    }).catch(() => { failed = true; }).finally(() => { if (isHome()) draw(); });
+
+    const bar = (p, c) => `<i class="h-bar"><i style="width:${Math.min(100, p)}%;background:${c}"></i></i>`;
+    function draw() {
+      const supply = groups ? Math.round(groups.reduce((a, g) => a + Math.min(100, g.got / g.n * 100), 0) / groups.length * 10) / 10 : null;
+      home.innerHTML = `
+        <div class="h-top">
+          <a href="#map"><b>${OVERALL.pct}%</b><span>${T("تقدم الكهرباء", "Electrical progress")}</span></a>
+          <a href="materials.html"><b>${supply === null ? "–" : supply + "%"}</b><span>${T("توريد المواد", "Materials supplied")}</span></a>
+        </div>
+        <h2>${T("التقدم حسب المنطقة", "Progress by zone")}</h2>
+        ${ZONES.map(z => { const s = zoneStats(z.id); return `<button type="button" class="h-row" data-zone="${z.id}">
+          <span>${T("منطقة", "Zone")} ${z.id} <small>${T("فلل", "villas")} <bdi>${z.from}–${z.to}</bdi></small></span><b>${s.pct}%</b>${bar(s.pct, "#38bdf8")}</button>`; }).join("")}
+        <h2>${T("المواد مقابل التركيب", "Materials against installation")}</h2>
+        <p>${T("عدد الفلل اللي وصلت موادها، وعدد الفلل اللي اتركبت فيها حسب الـ RFIs المعتمدة.", "Villas supplied, and villas installed according to approved RFIs.")}</p>
+        ${failed ? `<p>${T("تعذّر قراءة بيانات المواد.", "Could not read the materials data.")}</p>` : !groups ? `<p>…</p>` : groups.map(g => {
+          const t = INSTALLED[g.cat], d = t ? doneIn(t) : null, left = g.got - d;
+          const note = d === null ? T(`وصل ${g.got} من ${g.n}`, `${g.got} of ${g.n} supplied`)
+            : T(`وصل ${g.got} · اتركب ${d}`, `${g.got} supplied · ${d} installed`);
+          const tail = d === null ? "" : left < 0 ? `<em class="bad">${T(`التركيب أكتر من المسجّل بـ ${-left}`, `${-left} more installed than recorded`)}</em>`
+            : g.got >= g.n ? `<em>${T("التوريد مكتمل", "Fully supplied")}</em>`
+            : `<em class="${left < 10 ? "bad" : ""}">${T(`يكفي ${left} فيلا كمان`, `enough for ${left} more`)}</em>`;
+          return `<a class="h-row" href="materials.html#${encodeURIComponent(g.cat)}"><span>${ar ? NAMES[g.cat] || esc(g.cat) : esc(g.cat)} <small>${note}</small></span>${tail}
+            <i class="h-bar"><i style="width:${g.got / g.n * 100}%;background:#64748b"></i>${d === null ? "" : `<i style="width:${d / g.n * 100}%;background:#22c55e"></i>`}</i></a>`;
+        }).join("")}
+        <p class="h-key"><i style="background:#64748b"></i>${T("وصل", "Supplied")} <i style="background:#22c55e"></i>${T("اتركب", "Installed")}
+          ${stockDate ? `· ${T("رصيد المستودع بتاريخ", "stock sheet of")} <bdi>${esc(stockDate)}</bdi>` : ""}</p>`;
+      home.querySelectorAll("[data-zone]").forEach(x => x.onclick = () => {
+        activeZone = +x.dataset.zone; renderZones(); renderMap(); location.hash = "map";
+      });
+    }
+    const view = () => {
+      const h = isHome();
+      document.body.classList.toggle("home", h);
+      if (h) { document.body.classList.remove("sheet"); draw(); }
+      markNav(); scrollTo(0, 0);
+    };
+    addEventListener("hashchange", view);
+    if (isHome()) view();
+  }
+
+  /* ---- upload the RFI log straight to the repository (the workflow then rebuilds the page) ---- */
+  const REPO = "maliahmed2007-arch/progress-map", BRANCH = "main", TOKEN = "wali_gh_token";
+  const stampOf = h => (h.match(/log of [^<]*generated [\d-]+ [\d:]+/) || [""])[0];
+  const liveStamp = async () => stampOf(await (await fetch("index.html", {cache: "no-cache"})).text());
+
+  // Sheet names inside an .xlsx (zip) file; null when this browser cannot unpack it.
+  async function sheetNames(buf) {
+    if (typeof DecompressionStream === "undefined") return null;
+    const v = new DataView(buf), dec = new TextDecoder();
+    let e = buf.byteLength - 22;
+    while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) return [];
+    let p = v.getUint32(e + 16, true);
+    for (let i = v.getUint16(e + 10, true); i > 0; i--) {
+      const nl = v.getUint16(p + 28, true), name = dec.decode(new Uint8Array(buf, p + 46, nl));
+      if (name === "xl/workbook.xml") {
+        const at = v.getUint32(p + 42, true), size = v.getUint32(p + 20, true);
+        const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
+        let body = new Blob([new Uint8Array(buf, from, size)]);
+        let stream;
+        if (v.getUint16(p + 10, true) === 8) {
+          try { stream = new DecompressionStream("deflate-raw"); } catch (x) { return null; }
+          body = await new Response(body.stream().pipeThrough(stream)).blob();
+        }
+        const doc = new DOMParser().parseFromString(await body.text(), "text/xml");
+        return [...doc.getElementsByTagNameNS("*", "sheet")].map(s => s.getAttribute("name"));
+      }
+      p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    }
+    return [];
+  }
+  const base64 = buf => new Promise((ok, no) => {
+    const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(new Blob([buf]));
+  });
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+
+  const dlg = document.createElement("dialog");
+  dlg.className = "app-up"; dlg.dir = ar ? "rtl" : "ltr";
+  dlg.innerHTML = `<form method="dialog"><h2>${T("رفع لوج الـ RFIs", "Upload the RFI log")}</h2><button class="u-x" aria-label="${T("إغلاق", "Close")}">✕</button></form>
+    <label>${T("ملف اللوج (.xlsx)", "Log file (.xlsx)")}<input type="file" id="uFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+    <label>${T("تاريخ اللوج", "Log date")}<input type="date" id="uDate"></label>
+    <div id="uKeyBox"><label>${T("مفتاح GitHub (مرة واحدة بس)", "GitHub key (once only)")}<input type="password" id="uKey" autocomplete="off" placeholder="github_pat_…"></label>
+      <details><summary>${T("أجيب المفتاح منين؟", "Where do I get the key?")}</summary><ol>
+        <li>${T("افتح", "Open")} <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">${T("صفحة إنشاء المفتاح", "the token page")}</a></li>
+        <li>Repository access: <b>Only select repositories</b> ← progress-map</li>
+        <li>Permissions: <b>Contents</b> = <b>Read and write</b></li>
+        <li>${T("اضغط Generate token وانسخه هنا", "Press Generate token and paste it here")}</li></ol>
+        <p>${T("المفتاح بيتحفظ على الجهاز ده بس. ماتبعتوش لحد.", "The key is kept on this device only. Do not share it.")}</p></details></div>
+    <button type="button" class="u-go" id="uGo">${T("رفع", "Upload")}</button>
+    <p id="uMsg" role="status"></p>
+    <p class="u-alt"><a target="_blank" rel="noopener" href="https://github.com/${REPO}/upload/${BRANCH}/log">${T("أو ارفعه من موقع GitHub من غير مفتاح", "Or upload on GitHub without a key")}</a>
+      <button type="button" id="uForget">${T("مسح المفتاح من الجهاز", "Remove the key")}</button></p>`;
+  document.body.append(dlg);
+  const $ = id => document.getElementById(id);
+  const say = (t, bad) => { $("uMsg").textContent = t; $("uMsg").className = bad ? "bad" : ""; };
+  const keyUi = () => { const has = !!store.get(TOKEN); $("uKeyBox").hidden = has; $("uForget").hidden = !has; };
+  $("navUp").onclick = () => { keyUi(); if (!$("uGo").disabled) { say(""); if (!$("uDate").value) $("uDate").value = today(); } dlg.showModal(); };
+  $("uForget").onclick = () => { try { localStorage.removeItem(TOKEN); } catch (e) {} keyUi(); };
+  $("uFile").onchange = () => {
+    const f = $("uFile").files[0], m = f && f.name.match(/(\d{2})-(\d{2})-(\d{4})/);
+    if (m) $("uDate").value = `${m[3]}-${m[2]}-${m[1]}`;
+  };
+  $("uGo").onclick = async () => {
+    const f = $("uFile").files[0], day = $("uDate").value, key = store.get(TOKEN) || $("uKey").value.trim();
+    if (!f) return say(T("اختار ملف اللوج الأول", "Choose the log file first"), true);
+    if (!day) return say(T("اختار تاريخ اللوج", "Choose the log date"), true);
+    if (day > today()) return say(T("تاريخ اللوج في المستقبل، راجعه", "The log date is in the future"), true);
+    if (!key) return say(T("محتاج مفتاح GitHub أول مرة", "The GitHub key is needed the first time"), true);
+    $("uGo").disabled = true;
+    try {
+      say(T("بفحص الملف…", "Checking the file…"));
+      const buf = await f.arrayBuffer();
+      const names = await sheetNames(buf).catch(() => []);
+      if (names && !names.includes("WIR-RFIs Log")) throw Error(T("ده مش ملف اللوج: مفيهوش شيت «WIR-RFIs Log»", "This is not the log: it has no \u201cWIR-RFIs Log\u201d sheet"));
+      const before = await liveStamp().catch(() => "");
+      say(T("برفع اللوج…", "Uploading…"));
+      const [y, mo, d] = day.split("-"), name = `RFI_Master_Log_-_MK31_${d}-${mo}-${y}.xlsx`;
+      const url = `https://api.github.com/repos/${REPO}/contents/log/${name}`;
+      const headers = {Authorization: "Bearer " + key, Accept: "application/vnd.github+json"};
+      const old = await fetch(`${url}?ref=${BRANCH}`, {headers, cache: "no-store"});
+      if (old.status === 401) { try { localStorage.removeItem(TOKEN); } catch (e) {} keyUi(); throw Error(T("المفتاح غلط أو انتهت مدته", "The key is wrong or has expired")); }
+      if (!old.ok && old.status !== 404) throw Error("GitHub: " + old.status);
+      const body = {message: `Upload RFI log ${d}-${mo}-${y}`, branch: BRANCH, content: await base64(buf)};
+      if (old.ok) body.sha = (await old.json()).sha;
+      const put = await fetch(url, {method: "PUT", headers, body: JSON.stringify(body)});
+      if (put.status === 403 || put.status === 404) throw Error(T("المفتاح مالوش صلاحية كتابة على progress-map", "The key cannot write to progress-map"));
+      if (!put.ok) throw Error("GitHub: " + put.status);
+      store.set(TOKEN, key); $("uKey").value = ""; $("uFile").value = ""; keyUi();
+      say(T("اترفع ✓ الصفحة بتتحدّث، بتاخد كام دقيقة…", "Uploaded ✓ The page is being rebuilt, this takes a few minutes…"));
+      for (let i = 0; i < 32; i++) {
+        await new Promise(r => setTimeout(r, 15000));
+        const now = await liveStamp().catch(() => "");
+        if (now && before && now !== before) {
+          say(T("الصفحة اتحدّثت ✓", "The page is up to date ✓"));
+          message(T("اللوج الجديد ظهر", "The new log is live"), T("تحديث", "Refresh"), () => location.reload());
+          return;
+        }
+      }
+      say(T("اللوج اترفع، بس الصفحة لسه ماتحدّثتش. راجع تبويب Actions في GitHub.", "The log is uploaded but the page has not changed yet. Check the Actions tab on GitHub."), true);
+    } catch (e) {
+      say(e instanceof TypeError ? T("مشكلة في الاتصال، جرّب تاني", "Connection problem, try again") : e.message, true);
+    } finally { $("uGo").disabled = false; }
+  };
+
+  /* ---- offline bar ---- */
+  const off = document.createElement("div");
+  off.className = "app-off"; off.dir = ar ? "rtl" : "ltr"; off.setAttribute("role", "status");
+  off.textContent = T("مفيش إنترنت: دي آخر نسخة محفوظة", "Offline: showing the last saved copy");
+  const net = () => { if (navigator.onLine) off.remove(); else document.body.prepend(off); };
+  addEventListener("online", net); addEventListener("offline", net); net();
+
+  /* ---- new log available while the app stayed open ---- */
+  const mine = isMap ? stampOf(document.querySelector("header .sub").textContent) : "";
+  let checked = Date.now();
+  document.addEventListener("visibilitychange", async () => {
+    if (!mine || document.hidden || !navigator.onLine || Date.now() - checked < 5 * 60000) return;
+    checked = Date.now();
+    try {
+      const now = await liveStamp();
+      if (now && now !== mine) message(T("فيه لوج جديد اتحدّث", "A newer log is available"), T("تحديث", "Refresh"), () => location.reload());
+    } catch (e) {}
+  });
+
+  /* ---- install ---- */
+  const KEY = "wali_app_install_hint";
+  const dismissed = () => store.set(KEY, "1");
+  if (!standalone && !store.get(KEY)) {
+    if (ios) message(T("لتثبيت التطبيق: افتح الصفحة في Safari، اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»",
+                       "To install: open in Safari, tap Share, then Add to Home Screen"), null, null, dismissed);
+    addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      message(T("ثبّت التطبيق على جهازك", "Install this app"), T("تثبيت", "Install"), () => e.prompt(), dismissed);
+    });
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();

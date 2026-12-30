@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wali Ahd — Progress</title>
 <style>
   :root {
@@ -119,11 +119,20 @@
   .ovtable .tmiss { background: #ef4444; } .ovtable .tpend { background: #fbbf24; }
   .ovtable .bnum { font-weight: 700; color: var(--text); white-space: nowrap; }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ولي العهد">
+<link rel="apple-touch-icon" href="app/apple-touch-icon.png">
+<link rel="icon" href="app/icon-192.png">
+<link rel="stylesheet" href="app/app.css">
 </head>
 <body>
 <header>
   <h1>Wali Ahd — Progress</h1>
-  <div class="sub">126 buildings · click a building for done / remaining · log of 30-12-2026 · generated 2026-12-30 08:46</div>
+  <div class="sub">126 buildings · click a building for done / remaining · log of 30-12-2026 · generated 2026-12-30 10:40</div>
   <div class="counts" id="counts"></div>
 </header>
 
@@ -1017,5 +1026,6 @@ if (MODE !== "electrical"){ const fb = document.getElementById("followBtn"); if 
 })();
 document.getElementById("langBtn").onclick = () => { try { localStorage.setItem("progress_lang", LANG_AR ? "en" : "ar"); } catch(e){} location.reload(); };
 </script>
+<script src="app/app.js"></script>
 </body>
 </html>
