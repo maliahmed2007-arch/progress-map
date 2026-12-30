@@ -255,14 +255,17 @@
         ${k === "stock" ? `<div id="uPlan" hidden></div>` : ""}
         <button type="button" class="u-go" id="${k}Go">${T("رفع", "Upload")}</button>
         <p id="${k}Msg" role="status"></p></section>`).join("")}</div>
-    <div id="uKeyBox"><label>${T("مفتاح GitHub (مرة واحدة بس)", "GitHub key (once only)")}<input type="password" id="uKey" autocomplete="off" placeholder="github_pat_…"></label>
+    <form id="uKeyBox">
+      <label>${T("الإيميل", "Email")}<input type="email" id="uMail" name="username" autocomplete="username" required></label>
+      <label>${T("مفتاح GitHub (مرة واحدة بس)", "GitHub key (once only)")}<input type="password" id="uKey" name="password" autocomplete="current-password" required placeholder="github_pat_…"></label>
       <details><summary>${T("أجيب المفتاح منين؟", "Where do I get the key?")}</summary><ol>
         <li>${T("افتح", "Open")} <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">${T("صفحة إنشاء المفتاح", "the token page")}</a></li>
         <li>Repository access: <b>Only select repositories</b> ← progress-map</li>
         <li>Permissions: <b>Contents</b> = <b>Read and write</b></li>
         <li>${T("اضغط Generate token وانسخه هنا", "Press Generate token and paste it here")}</li></ol>
-        <p>${T("المفتاح بيتحفظ على الجهاز ده بس. ماتبعتوش لحد.", "The key is kept on this device only. Do not share it.")}</p></details></div>
-    <button type="button" class="u-go" id="uGo">${T("دخول", "Sign in")}</button>
+        <p>${T("المفتاح زي كلمة السر: ماتبعتوش لحد، وماتحفظوش على جهاز مشترك.", "Treat the key like a password: do not share it or save it on a shared device.")}</p></details>
+      <p class="u-tip">${T("المفتاح هو اللي بيثبت حسابك. الإيميل عشان المتصفح يحفظ المفتاح باسمك ويملاه على أجهزتك.", "The key is what proves your account. The email lets your browser save the key under your name and fill it on your devices.")}</p>
+      <button type="submit" class="u-go" id="uGo">${T("دخول", "Sign in")}</button></form>
     <p id="uMsg" role="status"></p>
     <p class="u-alt" id="uAlt"><a target="_blank" rel="noopener" href="https://github.com/${REPO}/upload/${BRANCH}/log">${T("أو ارفع اللوج من موقع GitHub من غير مفتاح", "Or upload the log on GitHub without a key")}</a>
       <button type="button" id="uForget">${T("مسح المفتاح من الجهاز", "Remove the key")}</button></p>`;
@@ -293,7 +296,11 @@
       if (r.status === 401) throw Error(T("المفتاح غلط أو انتهت مدته", "The key is wrong or has expired"));
       if (!r.ok) throw Error("GitHub: " + r.status);
       if ((await r.json()).login !== REPO.split("/")[0]) throw Error(T("الحساب ده مش صاحب المشروع", "This account is not the project owner"));
-      store.set(TOKEN, key); $("uKey").value = ""; keyUi();
+      store.set(TOKEN, key);
+      // Keep the sign-in: ask the browser not to clear it, and to save the key in the owner's password manager.
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({id: $("uMail").value.trim(), password: key})).catch(() => {});
+      $("uKey").value = ""; keyUi();
       say(T("أهلًا، تقدر ترفع دلوقتي", "Signed in. You can upload now"));
     } catch (e) {
       say(e instanceof TypeError ? T("مشكلة في الاتصال، جرّب تاني", "Connection problem, try again") : e.message, true);
@@ -393,8 +400,7 @@
     $("stockFile").value = "";
     await waitLive(async () => JSON.stringify(await liveStock()) === JSON.stringify(p), T("رصيد المستودع اتحدّث", "The warehouse stock is updated"), say);
   }
-  $("uGo").onclick = signIn;
-  $("uKey").onkeydown = e => { if (e.key === "Enter") signIn(); };
+  $("uKeyBox").onsubmit = e => { e.preventDefault(); signIn(); };
   const run = (b, work) => { $(b.k + "Go").onclick = async () => {
     const say = b.say, key = store.get(TOKEN), f = $(b.k + "File").files[0], day = $(b.k + "Date").value;
     if (!key) return keyUi();

@@ -68,7 +68,7 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(var(--na
 .app-up { width: min(440px, calc(100vw - 24px)); padding: 18px; border: 1px solid #334155; border-radius: 14px;
           background: #1e293b; color: #e2e8f0; font: 14px/1.6 system-ui, sans-serif; }
 .app-up::backdrop { background: rgba(2,6,23,.72); }
-.app-up form { display: flex; justify-content: space-between; align-items: center; }
+.app-up form[method=dialog] { display: flex; justify-content: space-between; align-items: center; }
 .app-up h2 { margin: 0; font-size: 18px; }
 .app-up label { display: block; margin-top: 12px; color: #cbd5e1; }
 .app-up input { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 9px; border-radius: 8px;
@@ -79,6 +79,7 @@ body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: calc(var(--na
 .app-up a { color: #7dd3fc; }
 .app-up details { margin-top: 8px; font-size: 13px; } .app-up ol { padding-inline-start: 20px; margin: 6px 0; }
 .app-up [hidden] { display: none; }
+.u-tip { margin: 10px 0 0; color: #94a3b8; font-size: 12.5px; }
 .u-alt { font-size: 13px; margin: 8px 0 0; }
 /* Arabic layout (html[dir=rtl] is set by ar.js); the map itself keeps its real left-to-right plan */
 [dir=rtl] .mapcard, [dir=rtl] #map { direction: ltr; }
