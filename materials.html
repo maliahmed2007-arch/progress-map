@@ -58,7 +58,6 @@
   .note { color:var(--muted); font-size:12px; margin-top:14px; max-width:900px; }
   .hide { display:none; }
   @media (max-width:640px){ .hero .stats { grid-template-columns:1fr 1fr; } .hero { grid-template-columns:1fr; justify-items:center; text-align:center; padding:18px; } }
-  .extra { color:#ffd24a; }
   .page:has(#detail:not(.hide)) { max-width:1840px; }
   input.auto { color:#4aa8ff; font-style:italic; }
 </style>
@@ -104,13 +103,12 @@
     <thead><tr>
       <th>Item</th>
       <th class="n">Qty / building</th><th class="n">Total project</th><th class="n">Stock before deliveries</th><th class="n">Received</th><th class="n">Missing</th><th class="n">Installed</th>
-      <th class="n">In warehouse (calc)</th><th class="n" id="balth">Stock sheet</th><th class="n">Material on site</th><th class="n">Outside project scope</th><th class="n">Villas supplied</th><th class="n">Supply %</th><th>Notes</th><th></th>
+      <th class="n">In warehouse (calc)</th><th class="n" id="balth">Stock sheet</th><th class="n">Material on site</th><th class="n">Villas supplied</th><th class="n">Supply %</th><th>Notes</th><th></th>
     </tr></thead>
     <tbody id="body"></tbody>
   </table>
   </div>
-  <div class="note">Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Installed = installed on site (auto from the progress map: villas done × quantity per building). In warehouse (calc) = Stock before deliveries + Received − Installed. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed.</div>
-  <div class="note">Outside project scope = Stock sheet balance − In warehouse (calc), when the warehouse holds more than this project should have left. Material on site cannot be calculated for these items (—).</div>
+  <div class="note">Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Installed = installed on site (auto from the progress map: villas done × quantity per building). In warehouse (calc) = Stock before deliveries + Received − Installed. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed. A dash (—) means the stock sheet shows more than the calculated quantity.</div>
 </div>
 </div>
 <script>
@@ -169,11 +167,10 @@ function renderOverview(){
       <div class="info">Villas supplied<br><b>${g.v}</b> / ${NB}<br>${g.n} items</div>
       <div class="go">View details →</div></button>`).join("");
 }
-// Stock above "received - installed" is not on site: it was in the warehouse from an earlier project.
+// Stock sheet above the calculated quantity: nothing can be worked out for the site.
 const siteOf=(r,c)=>{ const b=num(r.bal); if(b===null) return ""; const s=c.wh-b;
   return s<0 ? "—" : fmt(s); };
 const missOf=(r,c)=> c.t===null ? null : Math.max(0,c.t-(num(r.recv)||0)-(num(r.old)||0));
-const extraOf=(r,c)=>{ const b=num(r.bal); return b===null ? null : Math.max(0,b-c.wh); };
 function renderDetail(){
   $("balth").textContent="Stock sheet"+(BASE.balDate?" · "+BASE.balDate:"");
   const g=groupStats(cur);
@@ -187,7 +184,7 @@ function renderDetail(){
     html+=`<tr data-row="${i}">
       <td class="item">${esc(r.item)} <small>${esc(r.unit)}</small></td>
       ${inp("per")}<td class="n" data-c="tot">${fmt(c.t)}</td>${inp("old")}${inp("recv")}<td class="n" data-c="miss">${missOf(r,c)?fmt(missOf(r,c)):""}</td><td class="n"><input readonly type="number" min="0" step="any" data-i="${i}" data-k="iss" value="${issOf(r)??""}" class="${num(r.iss)===null&&issOf(r)!==null?"auto":""}" title="${num(r.iss)===null&&issOf(r)!==null?"Auto: villas with "+linkOf(r)+" done x qty per building":""}"></td>
-      <td class="n" data-c="wh">${fmt(c.wh)}</td><td class="n"><input readonly type="number" min="0" step="any" data-i="${i}" data-k="bal" value="${r.bal??""}" title="${esc(r.balnote||"")}"></td><td class="n" data-c="site">${siteOf(r,c)}</td><td class="n extra" data-c="extra">${extraOf(r,c)?fmt(extraOf(r,c)):""}</td>
+      <td class="n" data-c="wh">${fmt(c.wh)}</td><td class="n"><input readonly type="number" min="0" step="any" data-i="${i}" data-k="bal" value="${r.bal??""}" title="${esc(r.balnote||"")}"></td><td class="n" data-c="site">${siteOf(r,c)}</td>
       <td class="n" data-c="vil">${c.villas===null?"":c.villas}</td><td class="n" data-c="pct">${c.pct===null?"":pc(c.pct)}</td>
       
       <td><input readonly style="min-width:210px" data-i="${i}" data-k="note" value="${esc(r.note)}"></td>
@@ -208,9 +205,9 @@ $("grid").addEventListener("click",e=>{ const b=e.target.closest("[data-g]"); if
 $("back").onclick=()=>{ location.hash=""; if(!location.hash) show(); };
 
 $("csv").onclick=()=>{
-  const head=["Category","Item","Unit","Qty per building","Total project","Stock before deliveries","Received","Missing","Installed","In warehouse","Outside project scope","Still needed","Shortage","Villas supplied","Supply %","Status","Notes"];
+  const head=["Category","Item","Unit","Qty per building","Total project","Stock before deliveries","Received","Missing","Installed","In warehouse","Still needed","Shortage","Villas supplied","Supply %","Status","Notes"];
   const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
-  const lines=[head.map(q).join(",")].concat(rows.map(r=>{const c=calc(r);return [r.cat,r.item,r.unit,r.per,c.t,r.old,r.recv,missOf(r,c),r.iss,c.wh,extraOf(r,c),c.need,c.short,c.villas,c.pct===null?"":Math.round(c.pct*10)/10,c.st,r.note].map(q).join(",");}));
+  const lines=[head.map(q).join(",")].concat(rows.map(r=>{const c=calc(r);return [r.cat,r.item,r.unit,r.per,c.t,r.old,r.recv,missOf(r,c),r.iss,c.wh,c.need,c.short,c.villas,c.pct===null?"":Math.round(c.pct*10)/10,c.st,r.note].map(q).join(",");}));
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv"}));
   a.download="materials.csv"; a.click();
