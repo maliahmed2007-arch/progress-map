@@ -103,13 +103,13 @@
   <table>
     <thead><tr>
       <th>Item</th>
-      <th class="n">Qty / building</th><th class="n">Total project</th><th class="n">Stock before deliveries</th><th class="n">Received</th><th class="n">Missing</th><th class="n">Issued</th>
+      <th class="n">Qty / building</th><th class="n">Total project</th><th class="n">Stock before deliveries</th><th class="n">Received</th><th class="n">Missing</th><th class="n">Installed</th>
       <th class="n">In warehouse (calc)</th><th class="n" id="balth">Stock sheet</th><th class="n">Material on site</th><th class="n">Outside project scope</th><th class="n">Villas supplied</th><th class="n">Supply %</th><th>Notes</th><th></th>
     </tr></thead>
     <tbody id="body"></tbody>
   </table>
   </div>
-  <div class="note">Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Issued = taken to site (auto from the progress map). In warehouse (calc) = Stock before deliveries + Received − Issued. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed.</div>
+  <div class="note">Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Installed = installed on site (auto from the progress map: villas done × quantity per building). In warehouse (calc) = Stock before deliveries + Received − Installed. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed.</div>
   <div class="note">Outside project scope = Stock sheet balance − In warehouse (calc), when the warehouse holds more than this project should have left. Material on site cannot be calculated for these items (—).</div>
 </div>
 </div>
@@ -169,7 +169,7 @@ function renderOverview(){
       <div class="info">Villas supplied<br><b>${g.v}</b> / ${NB}<br>${g.n} items</div>
       <div class="go">View details →</div></button>`).join("");
 }
-// Stock above "received - issued" is not on site: it was in the warehouse from an earlier project.
+// Stock above "received - installed" is not on site: it was in the warehouse from an earlier project.
 const siteOf=(r,c)=>{ const b=num(r.bal); if(b===null) return ""; const s=c.wh-b;
   return s<0 ? "—" : fmt(s); };
 const missOf=(r,c)=> c.t===null ? null : Math.max(0,c.t-(num(r.recv)||0)-(num(r.old)||0));
@@ -208,7 +208,7 @@ $("grid").addEventListener("click",e=>{ const b=e.target.closest("[data-g]"); if
 $("back").onclick=()=>{ location.hash=""; if(!location.hash) show(); };
 
 $("csv").onclick=()=>{
-  const head=["Category","Item","Unit","Qty per building","Total project","Stock before deliveries","Received","Missing","Issued","In warehouse","Outside project scope","Still needed","Shortage","Villas supplied","Supply %","Status","Notes"];
+  const head=["Category","Item","Unit","Qty per building","Total project","Stock before deliveries","Received","Missing","Installed","In warehouse","Outside project scope","Still needed","Shortage","Villas supplied","Supply %","Status","Notes"];
   const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
   const lines=[head.map(q).join(",")].concat(rows.map(r=>{const c=calc(r);return [r.cat,r.item,r.unit,r.per,c.t,r.old,r.recv,missOf(r,c),r.iss,c.wh,extraOf(r,c),c.need,c.short,c.villas,c.pct===null?"":Math.round(c.pct*10)/10,c.st,r.note].map(q).join(",");}));
   const a=document.createElement("a");
@@ -227,7 +227,7 @@ fetch("index.html?x="+Date.now()).then(r=>r.text()).then(h=>{
   if(!m) return; const D=JSON.parse(m[1]), E=e?JSON.parse(e[1]):{}, cnt={};
   Object.keys(D).forEach(b=>{ D[b].tasks.forEach(t=>{ let d=!!t.t; if(E[b]&&Object.prototype.hasOwnProperty.call(E[b],t.name)) d=!!E[b][t.name]; if(d) cnt[t.name]=(cnt[t.name]||0)+1; }); if(D[b].extra) Object.keys(D[b].extra).forEach(k=>{ if(D[b].extra[k]) cnt[k]=(cnt[k]||0)+1; }); });
   ["Wall RF","Wiring FF","TV Wiring","Cable","3rd Fix","3rd Fix Sockets","T&C","Termination Panel"].forEach(k=>{ DONE[k]=cnt[k]||0; });
-  LINKINFO="Issued (auto) from the progress map"+(s?" · log of "+s[1]:"")+": "+Object.keys(DONE).map(k=>k+" done in "+DONE[k]+" villas").join(", ")+" → first-fix materials (conduits, fittings, back boxes) follow Wall RF; wire rolls follow Wiring FF (approved first-floor wiring request, flats 11 & 12); RG6 TV cable follows TV Wiring; main cables (4x25, 16mm) follow Cable; bare copper 1x35 follows T&C (earthing); all lighting (internal, external, mirror) follows 3rd Fix (internal lighting); all wiring devices (sockets, switches, W/P) follow 3rd Fix Sockets; earthing materials follow T&C; distribution panels follow Termination Panel.";
+  LINKINFO="Installed (auto) from the progress map"+(s?" · log of "+s[1]:"")+": "+Object.keys(DONE).map(k=>k+" done in "+DONE[k]+" villas").join(", ")+" → first-fix materials (conduits, fittings, back boxes) follow Wall RF; wire rolls follow Wiring FF (approved first-floor wiring request, flats 11 & 12); RG6 TV cable follows TV Wiring; main cables (4x25, 16mm) follow Cable; bare copper 1x35 follows T&C (earthing); all lighting (internal, external, mirror) follows 3rd Fix (internal lighting); all wiring devices (sockets, switches, W/P) follow 3rd Fix Sockets; earthing materials follow T&C; distribution panels follow Termination Panel.";
   show();
 }).catch(()=>{});
 </script>
