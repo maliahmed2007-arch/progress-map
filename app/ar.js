@@ -25,14 +25,14 @@
     "Waly Al Ahd Project - Materials Status": "مشروع ولي العهد - حالة المواد",
     "Supply status of each material group. Select a group for the full item list.": "حالة توريد كل مجموعة مواد. اختار مجموعة عشان تشوف كل أصنافها.",
     "Buildings": "عدد المباني", "Export CSV": "تصدير CSV", "← All groups": "→ كل المجموعات",
-    "Supply % = villas supplied ÷ number of buildings. A group's villas supplied follows its weakest item: received quantity ÷ quantity per building, rounded down. Items marked \"Out of scope\" are not counted.":
-      "نسبة التوريد = عدد الفلل اللي وصلت موادها ÷ عدد المباني. عدد فلل المجموعة بيتحسب على أقل صنف فيها: الكمية المستلمة ÷ كمية المبنى الواحد. الأصناف المكتوب عليها «Out of scope» مش محسوبة.",
-    "Received = delivered to the warehouse. Issued = taken to site (auto from the progress map). In warehouse (calc) = Received − Issued. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed.":
-      "المستلم = اللي وصل المستودع. المصروف = اللي اتركب في الموقع (تلقائي من خريطة التقدم). في المستودع (محسوب) = المستلم − المصروف. مواد في الموقع = في المستودع (محسوب) − رصيد كشف المستودع: يعني اللي خرج من المستودع ولسه مش محسوب مركّب.",
+    "Supply % = villas supplied ÷ number of buildings. A group's villas supplied follows its weakest item: (stock before deliveries + received) ÷ quantity per building, rounded down. Items marked \"Out of scope\" are not counted.":
+      "نسبة التوريد = عدد الفلل اللي وصلت موادها ÷ عدد المباني. عدد فلل المجموعة بيتحسب على أقل صنف فيها: (رصيد قبل التوريد + المستلم) ÷ كمية المبنى الواحد. الأصناف المكتوب عليها «Out of scope» مش محسوبة.",
+    "Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Issued = taken to site (auto from the progress map). In warehouse (calc) = Stock before deliveries + Received − Issued. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed.":
+      "رصيد قبل التوريد = اللي كان موجود في المستودع قبل بداية توريد المشروع. المستلم = اللي وصل المستودع. الناقص = إجمالي المشروع − (رصيد قبل التوريد + المستلم). المصروف = اللي اتركب في الموقع (تلقائي من خريطة التقدم). في المستودع (محسوب) = رصيد قبل التوريد + المستلم − المصروف. مواد في الموقع = في المستودع (محسوب) − رصيد كشف المستودع: يعني اللي خرج من المستودع ولسه مش محسوب مركّب.",
     "Outside project scope": "مواد خارج نطاق المشروع",
-    "Outside project scope = Stock sheet balance − (Received − Issued), when the warehouse holds more than this project should have left: stock from an earlier project. Material on site cannot be calculated for these items (—).":
-      "مواد خارج نطاق المشروع = رصيد كشف المستودع − (المستلم − المصروف)، لما الموجود يكون أكتر من اللي المفروض يفضل من المشروع ده: يعني رصيد من مشروع سابق. الأصناف دي مينفعش نحسب لها «مواد في الموقع» (—).",
-    "Item": "الصنف", "Qty / building": "الكمية / مبنى", "Total project": "إجمالي المشروع", "Received": "المستلم", "Issued": "المصروف",
+    "Outside project scope = Stock sheet balance − In warehouse (calc), when the warehouse holds more than this project should have left. Material on site cannot be calculated for these items (—).":
+      "مواد خارج نطاق المشروع = رصيد كشف المستودع − في المستودع (محسوب)، لما الموجود يكون أكتر من اللي المفروض يفضل من المشروع ده. الأصناف دي مينفعش نحسب لها «مواد في الموقع» (—).",
+    "Item": "الصنف", "Qty / building": "الكمية / مبنى", "Total project": "إجمالي المشروع", "Received": "المستلم", "Stock before deliveries": "رصيد قبل التوريد", "Missing": "الناقص", "Issued": "المصروف",
     "In warehouse (calc)": "في المستودع (محسوب)", "Stock sheet": "كشف المستودع", "Material on site": "مواد في الموقع",
     "Villas supplied": "فلل وصلت موادها", "Supply %": "نسبة التوريد", "Notes": "ملاحظات",
     "Overall supply": "إجمالي التوريد", "Material groups": "مجموعات المواد", "Items": "الأصناف", "View details →": "التفاصيل ←",

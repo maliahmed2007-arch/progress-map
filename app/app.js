@@ -116,7 +116,7 @@
       const n = base.buildings; 
       groups = [...new Set(base.items.map(i => i.cat))].map(cat => {
         const v = base.items.filter(i => i.cat === cat && +i.per > 0 && !/out of scope/i.test(i.note || ""))
-          .map(i => Math.min(n, Math.floor((+i.recv || 0) / i.per)));
+          .map(i => Math.min(n, Math.floor(((+i.recv || 0) + (+i.old || 0)) / i.per)));
         return {cat, n, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0), blank: !v.length && !fixed[cat]};
       });
     }).catch(() => { failed = true; }).finally(() => { if (isHome()) draw(); });
