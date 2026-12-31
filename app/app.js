@@ -117,7 +117,7 @@
       groups = [...new Set(base.items.map(i => i.cat))].map(cat => {
         const v = base.items.filter(i => i.cat === cat && +i.per > 0 && !/out of scope/i.test(i.note || ""))
           .map(i => Math.min(n, Math.floor((+i.recv || 0) / i.per)));
-        return {cat, n, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0)};
+        return {cat, n, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0), blank: !v.length && !fixed[cat]};
       });
     }).catch(() => { failed = true; }).finally(() => { if (isHome()) draw(); });
 
@@ -138,9 +138,9 @@
         <p>${T("عدد الفلل اللي وصلت موادها، وعدد الفلل اللي اتركبت فيها حسب الـ RFIs المعتمدة.", "Villas supplied, and villas installed according to approved RFIs.")}</p>
         ${failed ? `<p>${T("تعذّر قراءة بيانات المواد.", "Could not read the materials data.")}</p>` : !groups ? `<p>…</p>` : groups.map(g => {
           const t = INSTALLED[g.cat], d = t ? doneIn(t) : null, left = g.got - d;
-          const note = d === null ? T(`وصل ${g.got} من ${g.n}`, `${g.got} of ${g.n} supplied`)
+          const note = g.blank ? T("الكميات لسه ماتسجلتش", "quantities not entered yet") : d === null ? T(`وصل ${g.got} من ${g.n}`, `${g.got} of ${g.n} supplied`)
             : T(`وصل ${g.got} · اتركب ${d}`, `${g.got} supplied · ${d} installed`);
-          const tail = d === null ? "" : left < 0 ? `<em class="bad">${T(`التركيب أكتر من المسجّل بـ ${-left}`, `${-left} more installed than recorded`)}</em>`
+          const tail = d === null || g.blank ? "" : left < 0 ? `<em class="bad">${T(`التركيب أكتر من المسجّل بـ ${-left}`, `${-left} more installed than recorded`)}</em>`
             : g.got >= g.n ? `<em>${T("التوريد مكتمل", "Fully supplied")}</em>`
             : `<em class="${left < 10 ? "bad" : ""}">${T(`يكفي ${left} فيلا كمان`, `enough for ${left} more`)}</em>`;
           return `<a class="h-row" href="materials.html#${encodeURIComponent(g.cat)}"><span>${ar ? NAMES[g.cat] || esc(g.cat) : esc(g.cat)} <small>${note}</small></span>${tail}
