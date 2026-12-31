@@ -115,9 +115,10 @@
       const fixed = JSON.parse(h.match(/const GROUP_VILLAS ?= ?(\{.*?\});/)[1]);
       const n = base.buildings; 
       groups = [...new Set(base.items.map(i => i.cat))].map(cat => {
-        const v = base.items.filter(i => i.cat === cat && +i.per > 0 && !/out of scope/i.test(i.note || ""))
-          .map(i => Math.min(n, Math.floor(((+i.recv || 0) + (+i.old || 0)) / i.per)));
-        return {cat, n, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0), blank: !v.length && !fixed[cat]};
+        const items = base.items.filter(i => i.cat === cat && +i.per > 0 && !/out of scope/i.test(i.note || ""));
+        const pct = items.reduce((s, i) => s + Math.min(100, ((+i.recv || 0) + (+i.old || 0)) / (i.per * n) * 100), 0) / (items.length || 1);
+        const v = items.map(i => Math.min(n, Math.floor(((+i.recv || 0) + (+i.old || 0)) / i.per)));
+        return {cat, n, pct, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0), blank: !v.length && !fixed[cat]};
       });
     }).catch(() => { failed = true; }).finally(() => { if (isHome()) draw(); });
 
@@ -125,7 +126,7 @@
 
     const bar = (p, c) => `<i class="h-bar"><i style="width:${Math.min(100, p)}%;background:${c}"></i></i>`;
     function draw() {
-      const supply = groups ? Math.round(groups.reduce((a, g) => a + Math.min(100, g.got / g.n * 100), 0) / groups.length * 10) / 10 : null;
+      const supply = groups ? Math.round(groups.reduce((a, g) => a + g.pct, 0) / groups.length * 10) / 10 : null;
       home.innerHTML = `
         <div class="h-top">
           <a href="#map"><b>${OVERALL.pct}%</b><span>${T("تقدم الكهرباء", "Electrical progress")}</span></a>

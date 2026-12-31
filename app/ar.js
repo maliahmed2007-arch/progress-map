@@ -25,13 +25,13 @@
     "Waly Al Ahd Project - Materials Status": "مشروع ولي العهد - حالة المواد",
     "Supply status of each material group. Select a group for the full item list.": "حالة توريد كل مجموعة مواد. اختار مجموعة عشان تشوف كل أصنافها.",
     "Buildings": "عدد المباني", "Export CSV": "تصدير CSV", "← All groups": "→ كل المجموعات",
-    "Supply % = villas supplied ÷ number of buildings. A group's villas supplied follows its weakest item: (stock before deliveries + received) ÷ quantity per building, rounded down. Items marked \"Out of scope\" are not counted.":
-      "نسبة التوريد = عدد الفلل اللي وصلت موادها ÷ عدد المباني. عدد فلل المجموعة بيتحسب على أقل صنف فيها: (رصيد قبل التوريد + المستلم) ÷ كمية المبنى الواحد. الأصناف المكتوب عليها «Out of scope» مش محسوبة.",
+    "Supply % of a group = average of its items: (stock before deliveries + received) ÷ total project, up to 100% each. Complete villas = villas that have every item of the group, so it follows the weakest item. Items marked \"Out of scope\" are not counted.":
+      "نسبة توريد المجموعة = متوسط نسب أصنافها: (رصيد قبل التوريد + المستلم) ÷ إجمالي المشروع، وكل صنف بحد أقصى 100%. فلل كاملة المواد = الفلل اللي وصل لها كل أصناف المجموعة، فبتمشي على أقل صنف. الأصناف المكتوب عليها «Out of scope» مش محسوبة.",
     "Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Installed = installed on site (auto from the progress map: villas done × quantity per building). In warehouse (calc) = Stock before deliveries + Received − Installed. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed. A dash (—) means the stock sheet shows more than the calculated quantity.":
       "رصيد قبل التوريد = اللي كان موجود في المستودع قبل بداية توريد المشروع. المستلم = اللي وصل المستودع. الناقص = إجمالي المشروع − (رصيد قبل التوريد + المستلم). المركّب = اللي اتركب في الموقع (تلقائي من خريطة التقدم: عدد الفلل اللي خلصت × كمية المبنى). في المستودع (محسوب) = رصيد قبل التوريد + المستلم − المركّب. مواد في الموقع = في المستودع (محسوب) − رصيد كشف المستودع: يعني اللي خرج من المستودع ولسه مش محسوب مركّب. علامة (—) معناها إن كشف المستودع فيه أكتر من المحسوب.",
     "Item": "الصنف", "Qty / building": "الكمية / مبنى", "Total project": "إجمالي المشروع", "Received": "المستلم", "Stock before deliveries": "رصيد قبل التوريد", "Missing": "الناقص", "Installed": "المركّب",
     "In warehouse (calc)": "في المستودع (محسوب)", "Stock sheet": "كشف المستودع", "Material on site": "مواد في الموقع",
-    "Villas supplied": "فلل وصلت موادها", "Supply %": "نسبة التوريد", "Notes": "ملاحظات",
+    "Villas supplied": "فلل وصلت موادها", "Complete villas": "فلل كاملة المواد", "Supply %": "نسبة التوريد", "Notes": "ملاحظات",
     "Overall supply": "إجمالي التوريد", "Material groups": "مجموعات المواد", "Items": "الأصناف", "View details →": "التفاصيل ←",
     "Lighting fixtures": "وحدات الإنارة", "Wiring devices": "مفاتيح وبرايز", "Conduits & fittings": "مواسير ولوازمها", "Back boxes": "علب خلفية",
     "Cables & wires": "كابلات وأسلاك", "Earthing": "تأريض", "Panel boards": "لوحات كهرباء",

@@ -88,7 +88,7 @@
   <div class="hero" id="total"></div>
   <div class="grid" id="grid"></div>
   <div class="note" id="linknote"></div>
-  <div class="note">Supply % = villas supplied ÷ number of buildings. A group's villas supplied follows its weakest item: (stock before deliveries + received) ÷ quantity per building, rounded down. Items marked "Out of scope" are not counted.</div>
+  <div class="note">Supply % of a group = average of its items: (stock before deliveries + received) ÷ total project, up to 100% each. Complete villas = villas that have every item of the group, so it follows the weakest item. Items marked "Out of scope" are not counted.</div>
 </div>
 
 <div id="detail" class="hide">
@@ -139,13 +139,13 @@ function calc(r){
   const need=Math.max(0,t-is), short=Math.max(0,need-wh);
   return {t, wh, need, short, villas, pct, st: short>0?"SHORT":"OK"};
 }
-function groupStats(cat){
-  let v=null, n=0, ns=0;
+function groupStats(cat){ // pct = average supply of the items; v = villas that can be completed (weakest item)
+  let v=null, n=0, ns=0, sum=0, k=0;
   rows.forEach(r=>{ if(r.cat!==cat) return; const c=calc(r); n++; if(c.st==="SHORT") ns++;
-    if(c.villas!==null && !/out of scope/i.test(r.note||"")) v = v===null ? c.villas : Math.min(v,c.villas); });
+    if(c.villas!==null && !/out of scope/i.test(r.note||"")){ v = v===null ? c.villas : Math.min(v,c.villas); sum+=c.pct; k++; } });
   v = v===null?0:v;
   if(GROUP_VILLAS[cat]!==undefined) v=GROUP_VILLAS[cat];
-  return {v, n, ns, pct: NB? Math.min(100, v/NB*100) : 0};
+  return {v, n, ns, pct: k? sum/k : 0};
 }
 const COLORS=["#4aa8ff","#f5a623","#b07cff","#2ecc71","#ff6b9a","#26d0ce","#ffd24a","#ff8a50"];
 const colorOf = c => COLORS[Math.max(0,groups().indexOf(c))%COLORS.length];
@@ -164,7 +164,7 @@ function renderOverview(){
   $("grid").innerHTML=gs.map(g=>`<button class="gc" data-g="${esc(g.c)}" style="--c:${g.v>=NB?"#2ecc71":colorOf(g.c)}">
       <h3><i></i>${esc(g.c)}</h3>
       <div class="ring sm" style="--p:${g.pct}"><b>${pc(g.pct)}</b></div>
-      <div class="info">Villas supplied<br><b>${g.v}</b> / ${NB}<br>${g.n} items</div>
+      <div class="info">Complete villas<br><b>${g.v}</b> / ${NB}<br>${g.n} items</div>
       <div class="go">View details →</div></button>`).join("");
 }
 // Stock sheet above the calculated quantity: nothing can be worked out for the site.
@@ -175,7 +175,7 @@ function renderDetail(){
   $("balth").textContent="Stock sheet"+(BASE.balDate?" · "+BASE.balDate:"");
   const g=groupStats(cur);
   $("dtitle").textContent=cur;
-  $("dsum").innerHTML=`Villas supplied <b>${g.v}</b> / ${NB} · ${pc(g.pct)}`;
+  $("dsum").innerHTML=`Complete villas <b>${g.v}</b> / ${NB} · ${pc(g.pct)}`;
   let html="";
   rows.forEach((r,i)=>{
     if(r.cat!==cur) return;
