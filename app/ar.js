@@ -27,8 +27,8 @@
     "Buildings": "عدد المباني", "Export CSV": "تصدير CSV", "← All groups": "→ كل المجموعات",
     "Supply % of a group = average of its items: (stock before deliveries + received) ÷ total project, up to 100% each. Complete villas = villas that have every item of the group, so it follows the weakest item. Items marked \"Out of scope\" are not counted.":
       "نسبة توريد المجموعة = متوسط نسب أصنافها: (رصيد قبل التوريد + المستلم) ÷ إجمالي المشروع، وكل صنف بحد أقصى 100%. فلل كاملة المواد = الفلل اللي وصل لها كل أصناف المجموعة، فبتمشي على أقل صنف. الأصناف المكتوب عليها «Out of scope» مش محسوبة.",
-    "Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Installed = installed on site (auto from the progress map: villas done × quantity per building). In warehouse (calc) = Stock before deliveries + Received − Installed. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed. A dash (—) means the stock sheet shows more than the calculated quantity.":
-      "رصيد قبل التوريد = اللي كان موجود في المستودع قبل بداية توريد المشروع. المستلم = اللي وصل المستودع. الناقص = إجمالي المشروع − (رصيد قبل التوريد + المستلم). المركّب = اللي اتركب في الموقع (تلقائي من خريطة التقدم: عدد الفلل اللي خلصت × كمية المبنى). في المستودع (محسوب) = رصيد قبل التوريد + المستلم − المركّب. مواد في الموقع = في المستودع (محسوب) − رصيد كشف المستودع: يعني اللي خرج من المستودع ولسه مش محسوب مركّب. علامة (—) معناها إن كشف المستودع فيه أكتر من المحسوب.",
+    "Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Installed = installed on site (auto from the progress map: villas done × quantity per building). In warehouse (calc) = Stock before deliveries + Received − Installed. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed. Saved = the stock sheet holds more than the calculated quantity, for example because villas used less than the quantity per building.":
+      "رصيد قبل التوريد = اللي كان موجود في المستودع قبل بداية توريد المشروع. المستلم = اللي وصل المستودع. الناقص = إجمالي المشروع − (رصيد قبل التوريد + المستلم). المركّب = اللي اتركب في الموقع (تلقائي من خريطة التقدم: عدد الفلل اللي خلصت × كمية المبنى). في المستودع (محسوب) = رصيد قبل التوريد + المستلم − المركّب. مواد في الموقع = في المستودع (محسوب) − رصيد كشف المستودع: يعني اللي خرج من المستودع ولسه مش محسوب مركّب. وفر = كشف المستودع فيه أكتر من المحسوب، مثلًا لأن الفلل استهلكت أقل من كمية المبنى.",
     "Item": "الصنف", "Qty / building": "الكمية / مبنى", "Total project": "إجمالي المشروع", "Received": "المستلم", "Stock before deliveries": "رصيد قبل التوريد", "Missing": "الناقص", "Installed": "المركّب",
     "In warehouse (calc)": "في المستودع (محسوب)", "Stock sheet": "كشف المستودع", "Material on site": "مواد في الموقع",
     "Villas supplied": "فلل وصلت موادها", "Complete villas": "فلل كاملة المواد", "Supply %": "نسبة التوريد", "Notes": "ملاحظات",
@@ -58,6 +58,7 @@
     [/^Saved ✓ (.+)$/, (_, t) => `اتحفظ ✓ ${ltr(t)}`],
     [/^Building (\d+) is already placed in (.+)\. Swap them\?$/, (_, n, b) => `مبنى ${n} موجود في ${ltr(b)}. تبدّلهم؟`],
     [/^Could not read (\S+): (.+)$/, (_, f, e) => `تعذّرت قراءة ${ltr(f)}: ${ltr(e)}`],
+    [/^Saved ([\d.,]+)$/, (_, n) => `وفر ${n}`],
     [/^(\d+) items$/, (_, n) => `${n} صنف`],
     [/^\/ (\d+)$/, (_, n) => `من ${n}`],
     [/^\/ (\d+) · ([\d.]+%)$/, (_, n, p) => `من ${n} · ${p}`],

@@ -108,7 +108,7 @@
     <tbody id="body"></tbody>
   </table>
   </div>
-  <div class="note">Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Installed = installed on site (auto from the progress map: villas done × quantity per building). In warehouse (calc) = Stock before deliveries + Received − Installed. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed. A dash (—) means the stock sheet shows more than the calculated quantity.</div>
+  <div class="note">Stock before deliveries = what the warehouse already held when deliveries for this project began. Received = delivered to the warehouse. Missing = Total project − (Stock before deliveries + Received). Installed = installed on site (auto from the progress map: villas done × quantity per building). In warehouse (calc) = Stock before deliveries + Received − Installed. Material on site = In warehouse (calc) − Stock sheet balance: what has left the warehouse but is not yet counted as installed. Saved = the stock sheet holds more than the calculated quantity, for example because villas used less than the quantity per building.</div>
 </div>
 </div>
 <script>
@@ -167,9 +167,9 @@ function renderOverview(){
       <div class="info">Complete villas<br><b>${g.v}</b> / ${NB}<br>${g.n} items</div>
       <div class="go">View details →</div></button>`).join("");
 }
-// Stock sheet above the calculated quantity: nothing can be worked out for the site.
+// Stock sheet above the calculated quantity: the extra is shown as saved material.
 const siteOf=(r,c)=>{ const b=num(r.bal); if(b===null) return ""; const s=c.wh-b;
-  return s<0 ? "—" : fmt(s); };
+  return s<0 ? "Saved "+fmt(-s) : fmt(s); };
 const missOf=(r,c)=> c.t===null ? null : Math.max(0,c.t-(num(r.recv)||0)-(num(r.old)||0));
 function renderDetail(){
   $("balth").textContent="Stock sheet"+(BASE.balDate?" · "+BASE.balDate:"");
@@ -184,7 +184,7 @@ function renderDetail(){
     html+=`<tr data-row="${i}">
       <td class="item">${esc(r.item)} <small>${esc(r.unit)}</small></td>
       ${inp("per")}<td class="n" data-c="tot">${fmt(c.t)}</td>${inp("old")}${inp("recv")}<td class="n" data-c="miss">${missOf(r,c)?fmt(missOf(r,c)):""}</td><td class="n"><input readonly type="number" min="0" step="any" data-i="${i}" data-k="iss" value="${issOf(r)??""}" class="${num(r.iss)===null&&issOf(r)!==null?"auto":""}" title="${num(r.iss)===null&&issOf(r)!==null?"Auto: villas with "+linkOf(r)+" done x qty per building":""}"></td>
-      <td class="n" data-c="wh">${fmt(c.wh)}</td><td class="n"><input readonly type="number" min="0" step="any" data-i="${i}" data-k="bal" value="${r.bal??""}" title="${esc(r.balnote||"")}"></td><td class="n" data-c="site">${siteOf(r,c)}</td>
+      <td class="n" data-c="wh">${fmt(c.wh)}</td><td class="n"><input readonly type="number" min="0" step="any" data-i="${i}" data-k="bal" value="${r.bal??""}" title="${esc(r.balnote||"")}"></td><td class="n${siteOf(r,c).startsWith("Saved")?" okc":""}" data-c="site">${siteOf(r,c)}</td>
       <td class="n" data-c="vil">${c.villas===null?"":c.villas}</td><td class="n" data-c="pct">${c.pct===null?"":pc(c.pct)}</td>
       
       <td><input readonly style="min-width:290px" data-i="${i}" data-k="note" value="${esc(r.note)}"></td>
