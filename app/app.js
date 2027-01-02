@@ -108,15 +108,11 @@
                        "Back boxes": "Wall RF", "Panel boards": "Termination Panel", "Earthing": "T&C"};
     const NAMES = {"Lighting fixtures": "وحدات الإنارة", "Wiring devices": "مفاتيح وبرايز", "Conduits & fittings": "مواسير ولوازمها",
                    "Back boxes": "علب خلفية", "Cables & wires": "كابلات وأسلاك", "Earthing": "تأريض", "Panel boards": "لوحات كهرباء"};
-    // Cables & wires are installed in different stages, so the home page shows one row per stage (same item rules as materials.html).
+    // Cables & wires show as two rows: wires (with the RG6 TV cable) and cables (with the bare copper).
+    // Installed follows the wiring task for wires and the main cable task for cables.
     const PARTS = {"Cables & wires": [
-      {name: T("سلك 2.5 مم", "Wire 2.5 mm²"), task: "Wiring FF", is: /\*2\.5mm2.*\bwire\b/i},
-      {name: T("سلك 4 مم", "Wire 4 mm²"), task: "Wiring FF", is: /\*4mm2.*\bwire\b/i},
-      {name: T("سلك 6 مم", "Wire 6 mm²"), task: "Wiring FF", is: /\*6mm2.*\bwire\b/i},
-      {name: T("كابل التلفزيون RG6", "RG6 TV cable"), task: "TV Wiring", is: /RG6/i},
-      {name: T("كابل رئيسي 4×25 مم", "Main cable 4×25 mm²"), task: "Cable", is: /4\*25mm2.*\bcable\b/i},
-      {name: T("كابل 1×16 مم", "Cable 1×16 mm²"), task: "Cable", is: /1\*16mm2.*\bcable\b/i},
-      {name: T("نحاس عاري 35 مم", "Bare copper 35 mm²"), task: "T&C", is: /bare copper/i}]};
+      {name: T("الأسلاك", "Wires"), task: "Wiring FF", is: /mm2.*\bwire\b|RG6/i},
+      {name: T("الكابلات", "Main cables"), task: "Cable", is: /mm2.*\bcable\b|bare copper/i}]};
     const doneIn = t => Object.values(DATA).filter(d => (d.extra && t in d.extra) ? d.extra[t] : d.tasks.some(x => x.name === t && x.t)).length;
     let groups = null, stockDate = "", failed = false;
     fetch("materials.html").then(r => r.text()).then(h => {
