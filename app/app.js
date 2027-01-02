@@ -110,9 +110,12 @@
                    "Back boxes": "علب خلفية", "Cables & wires": "كابلات وأسلاك", "Earthing": "تأريض", "Panel boards": "لوحات كهرباء"};
     // Cables & wires are installed in different stages, so the home page shows one row per stage (same item rules as materials.html).
     const PARTS = {"Cables & wires": [
-      {name: T("أسلاك 2.5 و4 و6 مم", "Wires 2.5, 4 and 6 mm²"), task: "Wiring FF", is: /mm2.*\bwire\b/i},
+      {name: T("سلك 2.5 مم", "Wire 2.5 mm²"), task: "Wiring FF", is: /\*2\.5mm2.*\bwire\b/i},
+      {name: T("سلك 4 مم", "Wire 4 mm²"), task: "Wiring FF", is: /\*4mm2.*\bwire\b/i},
+      {name: T("سلك 6 مم", "Wire 6 mm²"), task: "Wiring FF", is: /\*6mm2.*\bwire\b/i},
       {name: T("كابل التلفزيون RG6", "RG6 TV cable"), task: "TV Wiring", is: /RG6/i},
-      {name: T("الكابلات الرئيسية", "Main cables"), task: "Cable", is: /\bcable\b/i},
+      {name: T("كابل رئيسي 4×25 مم", "Main cable 4×25 mm²"), task: "Cable", is: /4\*25mm2.*\bcable\b/i},
+      {name: T("كابل 1×16 مم", "Cable 1×16 mm²"), task: "Cable", is: /1\*16mm2.*\bcable\b/i},
       {name: T("نحاس عاري 35 مم", "Bare copper 35 mm²"), task: "T&C", is: /bare copper/i}]};
     const doneIn = t => Object.values(DATA).filter(d => (d.extra && t in d.extra) ? d.extra[t] : d.tasks.some(x => x.name === t && x.t)).length;
     let groups = null, stockDate = "", failed = false;
@@ -125,7 +128,7 @@
         const pct = items.reduce((s, i) => s + Math.min(100, ((+i.recv || 0) + (+i.old || 0)) / (i.per * n) * 100), 0) / (items.length || 1);
         const villas = list => list.map(i => Math.min(n, Math.floor(((+i.recv || 0) + (+i.old || 0)) / i.per)));
         const v = villas(items), rest = PARTS[cat] && PARTS[cat].map(() => []);
-        if (rest) items.forEach(i => { const k = PARTS[cat].findIndex(x => x.is.test(i.item)); if (k >= 0) rest[k].push(i); });
+        if (rest) items.forEach(i => { const k = PARTS[cat].findIndex(x => x.is.test(i.item)); if (k >= 0) rest[k].push(i); else console.warn("No home row for", i.item); });
         const parts = rest && PARTS[cat].map((x, k) => ({cat, n, name: x.name, task: x.task, got: Math.min(...villas(rest[k])), blank: !rest[k].length}))
           .filter(x => !x.blank);
         return {cat, n, pct, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0), blank: !v.length && !fixed[cat], parts};
