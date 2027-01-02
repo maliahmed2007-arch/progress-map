@@ -108,6 +108,12 @@
                        "Back boxes": "Wall RF", "Panel boards": "Termination Panel", "Earthing": "T&C"};
     const NAMES = {"Lighting fixtures": "وحدات الإنارة", "Wiring devices": "مفاتيح وبرايز", "Conduits & fittings": "مواسير ولوازمها",
                    "Back boxes": "علب خلفية", "Cables & wires": "كابلات وأسلاك", "Earthing": "تأريض", "Panel boards": "لوحات كهرباء"};
+    // Cables & wires are installed in different stages, so the home page shows one row per stage (same item rules as materials.html).
+    const PARTS = {"Cables & wires": [
+      {name: T("أسلاك 2.5 و4 و6 مم", "Wires 2.5, 4 and 6 mm²"), task: "Wiring FF", is: /mm2.*\bwire\b/i},
+      {name: T("كابل التلفزيون RG6", "RG6 TV cable"), task: "TV Wiring", is: /RG6/i},
+      {name: T("الكابلات الرئيسية", "Main cables"), task: "Cable", is: /\bcable\b/i},
+      {name: T("نحاس عاري 35 مم", "Bare copper 35 mm²"), task: "T&C", is: /bare copper/i}]};
     const doneIn = t => Object.values(DATA).filter(d => (d.extra && t in d.extra) ? d.extra[t] : d.tasks.some(x => x.name === t && x.t)).length;
     let groups = null, stockDate = "", failed = false;
     fetch("materials.html").then(r => r.text()).then(h => {
@@ -117,8 +123,12 @@
       groups = [...new Set(base.items.map(i => i.cat))].map(cat => {
         const items = base.items.filter(i => i.cat === cat && +i.per > 0 && !/out of scope/i.test(i.note || ""));
         const pct = items.reduce((s, i) => s + Math.min(100, ((+i.recv || 0) + (+i.old || 0)) / (i.per * n) * 100), 0) / (items.length || 1);
-        const v = items.map(i => Math.min(n, Math.floor(((+i.recv || 0) + (+i.old || 0)) / i.per)));
-        return {cat, n, pct, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0), blank: !v.length && !fixed[cat]};
+        const villas = list => list.map(i => Math.min(n, Math.floor(((+i.recv || 0) + (+i.old || 0)) / i.per)));
+        const v = villas(items), rest = PARTS[cat] && PARTS[cat].map(() => []);
+        if (rest) items.forEach(i => { const k = PARTS[cat].findIndex(x => x.is.test(i.item)); if (k >= 0) rest[k].push(i); });
+        const parts = rest && PARTS[cat].map((x, k) => ({cat, n, name: x.name, task: x.task, got: Math.min(...villas(rest[k])), blank: !rest[k].length}))
+          .filter(x => !x.blank);
+        return {cat, n, pct, got: fixed[cat] !== undefined ? fixed[cat] : (v.length ? Math.min(...v) : 0), blank: !v.length && !fixed[cat], parts};
       });
     }).catch(() => { failed = true; }).finally(() => { if (isHome()) draw(); });
 
@@ -137,14 +147,14 @@
           <span>${T("منطقة", "Zone")} ${z.id} <small>${T("فلل", "villas")} <bdi>${z.from}–${z.to}</bdi></small></span><b>${s.pct}%</b>${bar(s.pct, "#38bdf8")}</button>`; }).join("")}
         <h2>${T("المواد مقابل التركيب", "Materials against installation")}</h2>
         <p>${T("عدد الفلل اللي وصلت موادها، وعدد الفلل اللي اتركبت فيها حسب الـ RFIs المعتمدة.", "Villas supplied, and villas installed according to approved RFIs.")}</p>
-        ${failed ? `<p>${T("تعذّر قراءة بيانات المواد.", "Could not read the materials data.")}</p>` : !groups ? `<p>…</p>` : groups.map(g => {
-          const t = INSTALLED[g.cat], d = t ? doneIn(t) : null, left = g.got - d;
+        ${failed ? `<p>${T("تعذّر قراءة بيانات المواد.", "Could not read the materials data.")}</p>` : !groups ? `<p>…</p>` : groups.flatMap(g => g.parts && g.parts.length ? g.parts : [g]).map(g => {
+          const t = g.task || INSTALLED[g.cat], d = t ? doneIn(t) : null, left = g.got - d;
           const note = g.blank ? T("الكميات لسه ماتسجلتش", "quantities not entered yet") : d === null ? T(`وصل ${g.got} من ${g.n}`, `${g.got} of ${g.n} supplied`)
             : T(`وصل ${g.got} · اتركب ${d}`, `${g.got} supplied · ${d} installed`);
           const tail = d === null || g.blank ? "" : left < 0 ? `<em class="bad">${T(`التركيب أكتر من المسجّل بـ ${-left}`, `${-left} more installed than recorded`)}</em>`
             : g.got >= g.n ? `<em>${T("التوريد مكتمل", "Fully supplied")}</em>`
             : `<em class="${left < 10 ? "bad" : ""}">${T(`يكفي ${left} فيلا كمان`, `enough for ${left} more`)}</em>`;
-          return `<a class="h-row" href="materials.html#${encodeURIComponent(g.cat)}"><span>${ar ? NAMES[g.cat] || esc(g.cat) : esc(g.cat)} <small>${note}</small></span>${tail}
+          return `<a class="h-row" href="materials.html#${encodeURIComponent(g.cat)}"><span>${g.name || (ar ? NAMES[g.cat] || esc(g.cat) : esc(g.cat))} <small>${note}</small></span>${tail}
             <i class="h-bar"><i style="width:${g.got / g.n * 100}%;background:#64748b"></i>${d === null ? "" : `<i style="width:${d / g.n * 100}%;background:#22c55e"></i>`}</i></a>`;
         }).join("")}
         <p class="h-key"><i style="background:#64748b"></i>${T("وصل", "Supplied")} <i style="background:#22c55e"></i>${T("اتركب", "Installed")}
